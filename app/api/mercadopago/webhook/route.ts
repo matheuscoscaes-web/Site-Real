@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { MercadoPagoConfig, Payment } from "mercadopago";
 import { prisma } from "@/lib/prisma";
 import { updateOrderStatus } from "@/lib/orders";
+import { acertarTotalPago } from "@/lib/roleta";
 
 const client = new MercadoPagoConfig({
   accessToken: process.env.MP_ACCESS_TOKEN!,
@@ -43,6 +44,7 @@ async function handleNotification(request: NextRequest, body: Record<string, unk
     where: { id: orderId },
     data: { mpPaymentId: String(dataId) },
   });
+  await acertarTotalPago(orderId, paymentData);
   await updateOrderStatus(orderId, newStatus);
 
   console.log(`Webhook Mercado Pago: pedido ${orderId} atualizado para ${newStatus} (pagamento ${dataId})`);

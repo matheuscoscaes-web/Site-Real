@@ -14,6 +14,7 @@ import { formatCurrency, formatCpf, isValidCpf, getMaxInstallments, carrinhoLibe
 import { buscarEnderecoPorCEP, FreteOption } from "@/lib/frete";
 import { loadPrefill, savePrefill, formatCep } from "@/lib/checkoutPrefill";
 import { NO_DISCOUNT } from "@/lib/black";
+import { ROLETA_LABELS, ROLETA_MAX_PARCELAS, ROLETA_PIX_PERCENT, type RoletaPremio } from "@/lib/roletaShared";
 import {
   Lock, ChevronDown, ChevronUp, Check, Loader2, Tag, X, AlertCircle, Copy, CheckCheck, Truck,
 } from "lucide-react";
@@ -100,6 +101,15 @@ export default function CheckoutPage() {
   const [guest, setGuest] = useState({ name: "", email: "", phone: "" });
   const [guestError, setGuestError] = useState("");
   const [guestToken, setGuestToken] = useState<string | null>(null);
+  // Premio da roleta (o servidor confere pelo cookie assinado)
+  const [roletaPremio, setRoletaPremio] = useState<RoletaPremio | null>(null);
+
+  useEffect(() => {
+    fetch("/api/roleta")
+      .then((r) => r.json())
+      .then((d: { premio: RoletaPremio | null }) => setRoletaPremio(d.premio ?? null))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     // Navegador interno do WhatsApp/Instagram/Facebook às vezes perde a sessão de
@@ -114,10 +124,14 @@ export default function CheckoutPage() {
   // Frete grátis do cupom não vale pra pedido só de acessórios/calçados (servidor aplica a mesma regra)
   const freteGratisCupom = coupon.freeShipping && carrinhoLiberaFreteGratis(items);
   // Produto com frete grátis (admin) libera o frete do pedido todo, com ou sem cupom
-  const freteGratis = freteGratisCupom || carrinhoTemProdutoFreteGratis(items);
+  const freteGratisRoleta = roletaPremio === "FRETE";
+  const freteGratis = freteGratisCupom || freteGratisRoleta || carrinhoTemProdutoFreteGratis(items);
   const effectiveShipping = deliveryType === "RETIRADA" || freteGratis ? 0 : (selectedShipping?.price ?? 0);
   const total = sub - couponAmount + effectiveShipping;
-  const maxInstallments = getMaxInstallments(total);
+  // Roleta "10% no PIX": desconto sobre os produtos (ja com cupom), sem o frete
+  const pixDiscount = roletaPremio === "PIX10" ? Math.round(Math.max(0, sub - couponAmount) * ROLETA_PIX_PERCENT) / 100 : 0;
+  const pixTotal = total - pixDiscount;
+  const maxInstallments = roletaPremio === "10X" ? Math.max(ROLETA_MAX_PARCELAS, getMaxInstallments(total)) : getMaxInstallments(total);
 
   useEffect(() => {
     if (items.length === 0 && status !== "loading") router.push("/carrinho");
@@ -347,7 +361,8 @@ export default function CheckoutPage() {
           paymentMethod: "MERCADOPAGO",
           items: items.map((i) => ({ productId: i.productId, quantity: i.quantity, price: i.price, color: i.color, size: i.size })),
           subtotal: sub,
-          shipping: effectiveShipping,
+          // Frete cheio: quem decide se zera (cupom, produto, roleta) e o servidor
+          shipping: deliveryType === "RETIRADA" ? 0 : (selectedShipping?.price ?? 0),
           total,
           couponCode: coupon.applied ? coupon.code : null,
           shippingServiceId: deliveryType === "RETIRADA" ? null : (selectedShipping?.id ?? null),
@@ -368,6 +383,8 @@ export default function CheckoutPage() {
       }
       const order = await orderRes.json();
       setCurrentOrderId(order.id);
+      // O premio que vale e o da conta (pode ser outro se a pessoa ja tinha girado em outro aparelho)
+      setRoletaPremio(order.roletaPremio ?? null);
       if (order.guestToken) {
         setGuestToken(order.guestToken);
         savePrefill({ lastGuestOrder: { id: order.id, token: order.guestToken } });
@@ -932,7 +949,10 @@ export default function CheckoutPage() {
                   {!pixDireto && (
                     <div className="space-y-4">
                       <p className="text-sm text-gray-600">
-                        Pague <span className="font-bold text-gray-900">{formatCurrency(total)}</span> via PIX e envie o comprovante no WhatsApp para confirmar seu pedido.
+                        {pixDiscount > 0 && (
+                          <span className="block mb-1 text-green-600 font-semibold">🎡 Prêmio da roleta: {ROLETA_PIX_PERCENT}% OFF no PIX (-{formatCurrency(pixDiscount)})</span>
+                        )}
+                        Pague <span className="font-bold text-gray-900">{formatCurrency(pixTotal)}</span> via PIX e envie o comprovante no WhatsApp para confirmar seu pedido.
                       </p>
                       <div className="text-left max-w-xs mx-auto">
                         <label className="label">CPF do titular *</label>
@@ -970,7 +990,7 @@ export default function CheckoutPage() {
                         />
                       </div>
                       <p className="text-sm font-semibold text-gray-700">
-                        Valor: <span className="text-brand-700">{formatCurrency(total)}</span>
+                        Valor: <span className="text-brand-700">{formatCurrency(pixTotal)}</span>
                       </p>
                       <p className="text-xs text-gray-500 mb-1">Ou copie o código PIX (copia e cola):</p>
                       <div className="bg-gray-50 rounded-xl px-4 py-3 text-xs font-mono text-gray-700 break-all text-left">
@@ -1163,6 +1183,14 @@ export default function CheckoutPage() {
                 <div className="border-t border-gray-100 pt-2 flex justify-between font-bold text-gray-900 text-base">
                   <span>Total</span><span>{formatCurrency(total)}</span>
                 </div>
+                {pixDiscount > 0 && (
+                  <div className="flex justify-between text-green-600 font-semibold">
+                    <span>Total no PIX (-{ROLETA_PIX_PERCENT}%)</span><span>{formatCurrency(pixTotal)}</span>
+                  </div>
+                )}
+                {roletaPremio && (
+                  <p className="text-xs text-brand-700 bg-brand-50 rounded-lg px-3 py-2">🎡 Prêmio da roleta: <strong>{ROLETA_LABELS[roletaPremio]}</strong></p>
+                )}
               </div>
             </div>
           </div>

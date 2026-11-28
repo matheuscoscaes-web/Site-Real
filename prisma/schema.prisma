@@ -106,8 +106,23 @@ model User {
   reseller            Reseller?
   reviews             Review[]
   passwordResetTokens PasswordResetToken[]
+  roletaPremio        RoletaPremio?
 
   @@map("users")
+}
+
+/// Premio da roleta preso a conta do cliente (vale em qualquer aparelho).
+model RoletaPremio {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  premio    String // PIX10, FRETE ou 10X
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("roleta_premios")
 }
 
 model PasswordResetToken {
@@ -255,6 +270,7 @@ model Order {
   couponCode        String?
   couponDiscount    Float?
   couponDiscountAmount Float?
+  roletaPremio      String? // premio da roleta: PIX10, FRETE ou 10X
   vendorId          String?
   resellerId        String?
   commissionValue   Float?

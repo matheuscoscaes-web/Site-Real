@@ -1,6 +1,7 @@
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { WhatsappFloatButton } from "@/components/layout/WhatsappFloatButton";
+import { RoletaPopup } from "@/components/layout/RoletaPopup";
 import { ActiveCouponBar } from "@/components/layout/ActiveCoupon";
 import { BlackBar, BlackModeProvider } from "@/components/layout/BlackMode";
 import { getProductCategoryTree } from "@/lib/product-categories";
@@ -19,6 +20,7 @@ export default async function PublicLayout({ children }: { children: React.React
       </main>
       <Footer categories={categories} />
       <WhatsappFloatButton />
+      <RoletaPopup />
     </BlackModeProvider>
   );
 }

@@ -4,6 +4,7 @@ import { MercadoPagoConfig, Payment } from "mercadopago";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { updateOrderStatus } from "@/lib/orders";
+import { acertarTotalPago } from "@/lib/roleta";
 
 const client = new MercadoPagoConfig({ accessToken: process.env.MP_ACCESS_TOKEN! });
 
@@ -52,6 +53,7 @@ export async function POST() {
       checked++;
       const newStatus = STATUS_MAP[paymentData.status ?? ""] ?? order.status;
       if (newStatus !== order.status) {
+        await acertarTotalPago(order.id, paymentData);
         await updateOrderStatus(order.id, newStatus);
         if (newStatus === "PAID") recovered++;
       }

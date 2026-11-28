@@ -7,6 +7,7 @@ import { ownsOrder } from "@/lib/guestOrder";
 import { reserveStockForRetry } from "@/lib/orders";
 import { InsufficientStockError } from "@/lib/stock";
 import { isValidCpf } from "@/lib/utils";
+import { valoresPorPagamento } from "@/lib/roleta";
 
 const client = new MercadoPagoConfig({ accessToken: process.env.MP_ACCESS_TOKEN! });
 
@@ -34,6 +35,10 @@ export async function POST(request: NextRequest) {
     throw err;
   }
 
+  // Premio da roleta "10% no PIX": desconto sobre os produtos, so quando paga no PIX
+  const pixValores = order.roletaPremio === "PIX10" ? valoresPorPagamento(order, "pix") : null;
+  const pixAmount = pixValores ? pixValores.total : order.total;
+
   const payment = new Payment(client);
 
   let result;
@@ -41,7 +46,7 @@ export async function POST(request: NextRequest) {
     result = await payment.create({
       body: {
         payment_method_id: "pix",
-        transaction_amount: order.total,
+        transaction_amount: pixAmount,
         description: "Hearts Couro",
         external_reference: orderId,
         notification_url: `${process.env.NEXT_PUBLIC_URL}/api/mercadopago/webhook`,
@@ -53,7 +58,7 @@ export async function POST(request: NextRequest) {
       // O CPF entra na chave: se a primeira tentativa foi com CPF errado, o Mercado
       // Pago devolvia o mesmo erro guardado pra chave e a pessoa nunca conseguia
       // gerar o PIX, mesmo depois de corrigir o número.
-      requestOptions: { idempotencyKey: `pix-${orderId}-${cpf || "semcpf"}` },
+      requestOptions: { idempotencyKey: `pix-${orderId}-${cpf || "semcpf"}-${pixAmount}` },
     });
   } catch (err) {
     console.error("Erro ao criar pagamento PIX no Mercado Pago:", err);
@@ -66,7 +71,11 @@ export async function POST(request: NextRequest) {
 
   await prisma.order.update({
     where: { id: orderId },
-    data: { status: "PENDING", mpPaymentId: result.id ? String(result.id) : null },
+    data: {
+      status: "PENDING",
+      mpPaymentId: result.id ? String(result.id) : null,
+      ...(pixValores ? { total: pixValores.total, commissionValue: pixValores.commissionValue } : {}),
+    },
   });
 
   const qrCode = result.point_of_interaction?.transaction_data?.qr_code ?? null;
@@ -77,5 +86,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Erro ao gerar PIX" }, { status: 500 });
   }
 
-  return NextResponse.json({ qrCode, qrBase64 });
+  return NextResponse.json({ qrCode, qrBase64, amount: pixAmount });
 }

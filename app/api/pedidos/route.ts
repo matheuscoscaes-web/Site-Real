@@ -8,6 +8,7 @@ import { isCupomElegivel, isFreteGratisElegivel, formatCurrency } from "@/lib/ut
 import { releaseOwnPendingOrders } from "@/lib/orders";
 import { rateLimit, getClientIp } from "@/lib/rateLimit";
 import { currentPrice, isFlashSaleActive } from "@/lib/black";
+import { ROLETA_COOKIE, resolveRoletaPremio } from "@/lib/roleta";
 import { validateGuestContact, findOrCreateGuestUser, guestOrderToken, isValidGuestOrderToken } from "@/lib/guestOrder";
 
 export async function GET() {
@@ -158,6 +159,13 @@ export async function POST(request: NextRequest) {
     freeShipping = comFreteGratis > 0;
   }
 
+  // Premio da roleta: o da conta do cliente (logado ou pelo e-mail da compra sem
+  // login); se a conta ainda nao tem, o do navegador passa a ser dela. Frete gratis
+  // da roleta vale pra qualquer pedido, inclusive na oferta de 50%. O 10% do PIX e
+  // aplicado na hora de gerar o PIX (/api/pix); o 10x so libera parcelas no cartao.
+  const roletaPremio = (await resolveRoletaPremio(userId, request.cookies.get(ROLETA_COOKIE)?.value))?.premio ?? null;
+  if (roletaPremio === "FRETE") freeShipping = true;
+
   const finalShipping = freeShipping ? 0 : shipping;
   const finalTotal = subtotal - couponDiscountAmount + finalShipping;
 
@@ -217,6 +225,7 @@ export async function POST(request: NextRequest) {
           couponCode: appliedCoupon,
           couponDiscount,
           couponDiscountAmount: appliedCoupon ? couponDiscountAmount : null,
+          roletaPremio,
           vendorId,
           resellerId,
           commissionValue,
