@@ -6,13 +6,12 @@ import Link from "next/link";
 import { X } from "lucide-react";
 import { ROLETA_LABELS, ROLETA_VALIDADE_DIAS, type RoletaPremio } from "@/lib/roletaShared";
 
-// Cada premio aparece 2x na roda (6 fatias de 60°), comecando no topo, sentido horario
-const FATIAS: RoletaPremio[] = ["PIX10", "FRETE", "10X", "PIX10", "FRETE", "10X"];
+// Cada premio aparece 3x na roda (6 fatias de 60°), comecando no topo, sentido horario
+const FATIAS: RoletaPremio[] = ["PIX10", "10X", "PIX10", "10X", "PIX10", "10X"];
 const FATIA_GRAUS = 360 / FATIAS.length;
-const CORES = ["#9b2255", "#1f1f1f", "#c23070", "#7a1a42", "#2d2d2d", "#b8860b"];
+const CORES = ["#9b2255", "#1f1f1f", "#c23070", "#2d2d2d", "#7a1a42", "#b8860b"];
 const TEXTO_FATIA: Record<RoletaPremio, [string, string]> = {
   PIX10: ["10% OFF", "no PIX"],
-  FRETE: ["FRETE", "GRÁTIS"],
   "10X": ["10x SEM", "JUROS"],
 };
 const GIRO_MS = 4500;

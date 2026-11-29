@@ -124,8 +124,7 @@ export default function CheckoutPage() {
   // Frete grátis do cupom não vale pra pedido só de acessórios/calçados (servidor aplica a mesma regra)
   const freteGratisCupom = coupon.freeShipping && carrinhoLiberaFreteGratis(items);
   // Produto com frete grátis (admin) libera o frete do pedido todo, com ou sem cupom
-  const freteGratisRoleta = roletaPremio === "FRETE";
-  const freteGratis = freteGratisCupom || freteGratisRoleta || carrinhoTemProdutoFreteGratis(items);
+  const freteGratis = freteGratisCupom || carrinhoTemProdutoFreteGratis(items);
   const effectiveShipping = deliveryType === "RETIRADA" || freteGratis ? 0 : (selectedShipping?.price ?? 0);
   const total = sub - couponAmount + effectiveShipping;
   // Roleta "10% no PIX": desconto sobre os produtos (ja com cupom), sem o frete
@@ -361,8 +360,7 @@ export default function CheckoutPage() {
           paymentMethod: "MERCADOPAGO",
           items: items.map((i) => ({ productId: i.productId, quantity: i.quantity, price: i.price, color: i.color, size: i.size })),
           subtotal: sub,
-          // Frete cheio: quem decide se zera (cupom, produto, roleta) e o servidor
-          shipping: deliveryType === "RETIRADA" ? 0 : (selectedShipping?.price ?? 0),
+          shipping: effectiveShipping,
           total,
           couponCode: coupon.applied ? coupon.code : null,
           shippingServiceId: deliveryType === "RETIRADA" ? null : (selectedShipping?.id ?? null),

@@ -160,11 +160,9 @@ export async function POST(request: NextRequest) {
   }
 
   // Premio da roleta: o da conta do cliente (logado ou pelo e-mail da compra sem
-  // login); se a conta ainda nao tem, o do navegador passa a ser dela. Frete gratis
-  // da roleta vale pra qualquer pedido, inclusive na oferta de 50%. O 10% do PIX e
-  // aplicado na hora de gerar o PIX (/api/pix); o 10x so libera parcelas no cartao.
+  // login); se a conta ainda nao tem, o do navegador passa a ser dela. O 10% do PIX
+  // e aplicado na hora de gerar o PIX (/api/pix); o 10x so libera parcelas no cartao.
   const roletaPremio = (await resolveRoletaPremio(userId, request.cookies.get(ROLETA_COOKIE)?.value))?.premio ?? null;
-  if (roletaPremio === "FRETE") freeShipping = true;
 
   const finalShipping = freeShipping ? 0 : shipping;
   const finalTotal = subtotal - couponDiscountAmount + finalShipping;
