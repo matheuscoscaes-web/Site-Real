@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { resolveCoupon, computeDiscountAmount, CouponExhaustedError } from "@/lib/coupons";
-import { decrementStockForItems, InsufficientStockError } from "@/lib/stock";
+import { assertStockAvailable, InsufficientStockError } from "@/lib/stock";
 import { isCupomElegivel, isFreteGratisElegivel, formatCurrency } from "@/lib/utils";
 import { releaseOwnPendingOrders } from "@/lib/orders";
 import { rateLimit, getClientIp } from "@/lib/rateLimit";
@@ -80,10 +80,8 @@ export async function POST(request: NextRequest) {
     guestIsNewUser = guestUser.isNew;
   }
 
-  // A pessoa saiu/atualizou no meio da compra e voltou: o pedido antigo dela ainda
-  // segura as mesmas peças. Libera essas reservas antes de reservar de novo, senão
-  // o pedido novo era barrado com "estoque insuficiente" pela reserva dela mesma.
-  // Sem login, o pedido anterior é reconhecido pela chave dele (mesmo navegador) ou,
+  // A pessoa saiu/atualizou no meio da compra e voltou: cancela o pedido antigo
+  // não pago dela, pra não ficar pedido duplicado no admin. Sem login, o pedido anterior é reconhecido pela chave dele (mesmo navegador) ou,
   // em outro navegador, pela conta do e-mail — mas aí só se for das mesmas peças.
   const previous = body.previousGuestOrder as { id?: unknown; token?: unknown } | undefined;
   const guestOrder =
@@ -169,7 +167,8 @@ export async function POST(request: NextRequest) {
 
   try {
     const order = await prisma.$transaction(async (tx) => {
-      await decrementStockForItems(tx, items);
+      // Só confere: o estoque sai quando o pedido é pago (ver holdsStock)
+      await assertStockAvailable(items, tx);
 
       // Reserva o uso do cupom de forma atomica (evita duas compras simultaneas
       // furarem o limite de usos, igual ao desconto de estoque).

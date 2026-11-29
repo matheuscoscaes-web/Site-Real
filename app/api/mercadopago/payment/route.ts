@@ -4,7 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ownsOrder } from "@/lib/guestOrder";
-import { updateOrderStatus, reserveStockForRetry } from "@/lib/orders";
+import { updateOrderStatus, ensureStockForPayment } from "@/lib/orders";
 import { InsufficientStockError } from "@/lib/stock";
 import { valoresPorPagamento } from "@/lib/roleta";
 import { getMaxInstallments } from "@/lib/utils";
@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    await reserveStockForRetry(order);
+    await ensureStockForPayment(order);
   } catch (err) {
     if (err instanceof InsufficientStockError) {
       return NextResponse.json({ error: `${err.message}. Volte ao carrinho e ajuste o pedido antes de tentar pagar de novo.` }, { status: 409 });

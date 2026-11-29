@@ -13,10 +13,8 @@ const NO_ATTEMPT_EXPIRY_MS = 2 * 60 * 60 * 1000;
 const WITH_ATTEMPT_EXPIRY_MS = 4 * 24 * 60 * 60 * 1000;
 
 /**
- * O estoque é descontado na criação do pedido (antes do pagamento ser
- * confirmado) e só é devolvido quando o pedido vira CANCELLED. Sem essa
- * varredura, pedido PENDING abandonado prende estoque pra sempre e o produto
- * fica com falso "esgotado" pra outros clientes.
+ * Cancela pedidos PENDING abandonados, pra não acumular pedido parado no admin.
+ * (Pedido do site pendente não segura estoque — o estoque só sai quando paga.)
  */
 async function expireStaleOrders() {
   const now = Date.now();

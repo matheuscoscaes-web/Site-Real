@@ -13,7 +13,6 @@ import { Product, ProductVariant } from "@/types";
 import { AvaliacoesBadge } from "./AvaliacoesSection";
 import { DiscountBadge, useFlashSale } from "@/components/layout/BlackMode";
 import { discountPercent, NO_DISCOUNT } from "@/lib/black";
-import { loadPrefill } from "@/lib/checkoutPrefill";
 
 interface ProductWithVariants extends Product {
   variants: ProductVariant[];
@@ -28,28 +27,7 @@ export function ProductDetail({ product }: { product: ProductWithVariants }) {
 
   const images = parseProductImages(product.images);
 
-  // Peças reservadas pra própria pessoa (pedido dela ainda não pago, de quando saiu
-  // no meio do pagamento) contam como disponíveis pra ela: só quem reservou consegue
-  // comprar a peça de novo; pra todo mundo ela continua esgotada.
-  const [reservado, setReservado] = useState<{ productId: string; color: string | null; size: string | null; quantity: number }[]>([]);
-  useEffect(() => {
-    fetch("/api/carrinho/reservado", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ previousGuestOrder: loadPrefill().lastGuestOrder }),
-    })
-      .then((r) => (r.ok ? r.json() : []))
-      .then((list) => Array.isArray(list) && setReservado(list.filter((r) => r.productId === product.id)))
-      .catch(() => {});
-  }, [product.id]);
-  const variants = product.variants.map((v) => ({
-    ...v,
-    stock:
-      v.stock +
-      reservado
-        .filter((r) => (r.color || null) === (v.color || null) && (r.size || null) === (v.size || null))
-        .reduce((s, r) => s + r.quantity, 0),
-  }));
+  const variants = product.variants;
 
   const colorStockMap = new Map<string, number>();
   for (const v of variants) {

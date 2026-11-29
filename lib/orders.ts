@@ -1,8 +1,20 @@
 import { prisma } from "./prisma";
 import { sendEmail } from "./email";
 import { orderConfirmedEmail, orderShippedEmail } from "./orderEmails";
-import { restoreStockForItems, decrementStockForItems, reclaimStockForItems, StockItem } from "./stock";
+import { restoreStockForItems, assertStockAvailable, reclaimStockForItems, StockItem } from "./stock";
 import { hasRealEmail } from "./utils";
+
+/**
+ * Se o pedido, nesse status, esta segurando estoque.
+ * - Pedido do site (MERCADOPAGO): so depois de pago. Pendente nao segura nada, entao
+ *   carrinho abandonado ou pedido refeito nunca deixa peca "esgotada" pra ninguem.
+ * - Venda manual do admin: desconta na criacao (qualquer status menos cancelado).
+ */
+export function holdsStock(paymentMethod: string, status: string): boolean {
+  if (status === "CANCELLED") return false;
+  if (paymentMethod === "MERCADOPAGO") return status !== "PENDING";
+  return true;
+}
 
 const ORDER_EMAIL_INCLUDE = {
   items: { include: { product: true } },
@@ -28,20 +40,21 @@ export async function updateOrderStatus(
   // Só precisa do status aqui pra comparar a transição — o include pesado
   // (itens+produto+endereço+cliente) só é buscado abaixo quando realmente
   // for usado (envio de e-mail ou devolução de estoque), não em toda troca de status.
-  const current = await prisma.order.findUnique({ where: { id: orderId }, select: { status: true } });
+  const current = await prisma.order.findUnique({ where: { id: orderId }, select: { status: true, paymentMethod: true } });
   if (!current) return null;
   if (current.status === newStatus) return current;
 
-  // Pedido cancelado (estoque já devolvido) que o Mercado Pago ainda mostra como
-  // "pendente" — ex: PIX antigo, não pago, de um pedido que a pessoa refez. Não
-  // reabre: senão ele voltaria a segurar a peça (e devolveria o estoque duas vezes
-  // quando expirasse). Só o admin reabre um cancelado na mão.
+  // Pedido cancelado que o Mercado Pago ainda mostra como "pendente" — ex: PIX
+  // antigo, não pago, de um pedido que a pessoa refez. Não reabre: só o admin
+  // reabre um cancelado na mão.
   if (current.status === "CANCELLED" && newStatus === "PENDING" && !opts.reopen) return current;
 
   const willEmailShipped = newStatus === "SHIPPED" && current.status !== "SHIPPED";
-  const willRestoreStock = newStatus === "CANCELLED" && current.status !== "CANCELLED";
-  // Cancelado voltando a valer (pago depois, ou reaberto pelo admin): reserva o estoque de novo
-  const willReclaimStock = current.status === "CANCELLED" && newStatus !== "CANCELLED";
+  const heldBefore = holdsStock(current.paymentMethod, current.status);
+  const holdsAfter = holdsStock(current.paymentMethod, newStatus);
+  // Deixou de segurar (cancelado/recusado): devolve. Passou a segurar (pago): tira do estoque.
+  const willRestoreStock = heldBefore && !holdsAfter;
+  const willReclaimStock = !heldBefore && holdsAfter;
 
   if (!willEmailShipped && !willRestoreStock && !willReclaimStock) {
     return prisma.order.update({ where: { id: orderId }, data: { status: newStatus } });
@@ -68,8 +81,7 @@ export async function updateOrderStatus(
     sendEmail({ to: updated.user.email, subject, html });
   }
 
-  // Pedido cancelado/recusado devolve o estoque que foi descontado na criação
-  // (itens avulsos, sem produto do catalogo, nunca tiveram estoque descontado).
+  // Itens avulsos (sem produto do catalogo) nunca mexem no estoque.
   if (willRestoreStock) {
     await restoreStockForItems(updated.items.filter((i): i is typeof i & { productId: string } => !!i.productId));
   }
@@ -81,25 +93,21 @@ export async function updateOrderStatus(
 }
 
 /**
- * Quando o cliente tenta pagar de novo (outro cartão, novo PIX...) um pedido que já
- * foi cancelado (pagamento recusado), o estoque desse pedido já tinha sido devolvido —
- * sem reservar de novo aqui, o pagamento podia ser aprovado sem nenhum estoque
- * reservado, permitindo vender a mesma peça duas vezes. Lança InsufficientStockError
- * se não tiver mais estoque disponível (ex: alguém comprou a última unidade nesse meio-tempo).
+ * Antes de cobrar (cartão, PIX, boleto): confere se as peças ainda estão no
+ * estoque — o pedido não reserva nada, então alguém pode ter comprado a última
+ * unidade nesse meio-tempo. Lança InsufficientStockError se faltar. Pedido
+ * cancelado (pagamento recusado) que a pessoa tenta pagar de novo volta pra pendente.
  */
-export async function reserveStockForRetry(order: {
+export async function ensureStockForPayment(order: {
   id: string;
   status: string;
   items: (Omit<StockItem, "productId"> & { productId: string | null })[];
 }) {
-  if (order.status !== "CANCELLED") return;
-
   const items = order.items.filter((i): i is typeof i & { productId: string } => !!i.productId);
-
-  await prisma.$transaction(async (tx) => {
-    await decrementStockForItems(tx, items);
-    await tx.order.update({ where: { id: order.id }, data: { status: "PENDING" } });
-  });
+  await assertStockAvailable(items);
+  if (order.status === "CANCELLED") {
+    await prisma.order.updateMany({ where: { id: order.id, status: "CANCELLED" }, data: { status: "PENDING" } });
+  }
 }
 
 /**
@@ -138,7 +146,7 @@ const sameVariant = (a: CartLine, b: CartLine) =>
   a.productId === b.productId && (a.color || null) === (b.color || null) && (a.size || null) === (b.size || null);
 
 /**
- * Pedidos ainda não pagos da própria pessoa que estão segurando estoque.
+ * Pedidos ainda não pagos da própria pessoa.
  * Logada: os pedidos PENDING da conta. Sem login: só o pedido cuja chave ela
  * tem (`guestOrder`), já que o e-mail digitado não prova quem é.
  */
