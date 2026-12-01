@@ -4,14 +4,14 @@ import { WhatsappFloatButton } from "@/components/layout/WhatsappFloatButton";
 import { RoletaPopup } from "@/components/layout/RoletaPopup";
 import { ActiveCouponBar } from "@/components/layout/ActiveCoupon";
 import { BlackBar, BlackModeProvider } from "@/components/layout/BlackMode";
-import { getProductCategoryTree } from "@/lib/product-categories";
-import { isBlackModeActive, isFlashSaleActive } from "@/lib/black";
+import { getPublicCategoryTree } from "@/lib/product-categories";
+import { isBlackModeActive, isFlashSaleActive, isNatalModeActive } from "@/lib/black";
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
-  const categories = await getProductCategoryTree();
+  const categories = await getPublicCategoryTree();
 
   return (
-    <BlackModeProvider active={isBlackModeActive()} flashSale={isFlashSaleActive()}>
+    <BlackModeProvider active={isBlackModeActive()} flashSale={isFlashSaleActive()} natal={isNatalModeActive()}>
       <Header categories={categories} />
       <main className="min-h-screen pt-16 md:pt-20">
         <BlackBar />

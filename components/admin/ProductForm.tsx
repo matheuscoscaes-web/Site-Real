@@ -1087,8 +1087,8 @@ export function ProductForm({ product, categoryTree }: { product?: ProductData; 
                 </div>
                 <p className="text-xs text-gray-400 mt-1">
                   {form.precoAntigo && form.price && parseFloat(form.precoAntigo) > parseFloat(form.price)
-                    ? `Aparece riscado, com o selo BLACK -${Math.round((1 - parseFloat(form.price) / parseFloat(form.precoAntigo)) * 100)}% no produto`
-                    : "Se for maior que o preço de venda, aparece riscado com o selo de desconto (BLACK -X% durante a Black)"}
+                    ? `Aparece riscado, com o selo de -${Math.round((1 - parseFloat(form.price) / parseFloat(form.precoAntigo)) * 100)}% no produto`
+                    : "Se for maior que o preço de venda, aparece riscado com o selo de desconto (NATAL -X% durante o Natal)"}
                 </p>
               </div>
 

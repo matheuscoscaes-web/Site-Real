@@ -358,3 +358,154 @@ body:has(.black-mode) {
 .black-badge > span { padding: 5px 7px; }
 .black-badge-tag { background: #1a1612; color: var(--bk-gold, #edb94a); }
 .black-badge > span:last-child { background: linear-gradient(135deg, #efd08f 0%, #dba84a 100%); color: #1a1612; }
+
+/* ============================================================
+   NATAL HEARTS
+   Tema claro com vermelho natalino, verde pinheiro e dourado.
+   So vale dentro de .natal-mode (layout publico).
+   Liga/desliga em lib/black.ts (variavel NATAL_MODE).
+   ============================================================ */
+.natal-mode {
+  --nt-red: #b3122e;
+  --nt-red-grad: linear-gradient(135deg, #c8203d 0%, #8a0d23 100%);
+  --nt-wine: #6e0a1b;
+  --nt-green: #1d4d36;
+  --nt-gold-soft: #f1dca5;
+}
+
+.natal-mode ::selection { background: #f7d7dc; color: #8a0d23; }
+.natal-mode :focus-visible { outline-color: var(--nt-red); }
+
+/* Botoes e titulos */
+.natal-mode .btn-primary { background: var(--nt-red-grad); color: #fff; }
+.natal-mode .btn-primary:hover { filter: brightness(1.08); }
+.natal-mode .btn-outline { border-color: var(--nt-red); color: var(--nt-red); }
+.natal-mode .btn-outline:hover { background: var(--nt-red); color: #fff; }
+.natal-mode .eyebrow { color: var(--nt-red); }
+
+/* Tons da marca viram vermelho (precos, links, icones) */
+.natal-mode .text-brand-600,
+.natal-mode .text-brand-700,
+.natal-mode .text-brand-800,
+.natal-mode .hover\:text-brand-700:hover,
+.natal-mode .group:hover .group-hover\:text-brand-700 { color: var(--nt-red); }
+.natal-mode .fill-brand-700 { fill: var(--nt-red); }
+.natal-mode .bg-brand-700,
+.natal-mode .hover\:bg-brand-700:hover { background-color: var(--nt-red); }
+.natal-mode .bg-brand-50 { background-color: #fdeef0; }
+.natal-mode .border-brand-700 { border-color: var(--nt-red); }
+
+/* Listra de bengala doce embaixo do cabecalho */
+.natal-mode header.fixed::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: -4px;
+  height: 4px;
+  background: repeating-linear-gradient(135deg, #c8203d 0 10px, #fff 10px 20px);
+}
+
+/* Rodape vermelho */
+.natal-mode footer.bg-gray-950 {
+  background: radial-gradient(120% 100% at 50% 0%, #8a0d23 0%, #5c0716 60%, #3f0510 100%);
+}
+.natal-mode footer .text-gray-400,
+.natal-mode footer .text-gray-500 { color: rgba(255, 225, 228, 0.7); }
+.natal-mode footer .border-gray-800 { border-color: rgba(255, 255, 255, 0.12); }
+.natal-mode footer .bg-gray-900,
+.natal-mode footer .bg-gray-800 { background-color: rgba(0, 0, 0, 0.22); }
+
+/* Faixa do topo: letreiro + contagem pro Natal */
+.natal-bar { background: var(--nt-wine); border-bottom: 1px solid #4a0812; color: #fff; }
+.natal-bar .black-marquee { background: var(--nt-red-grad); color: #fff; }
+.natal-bar .black-marquee-dot { color: var(--nt-gold-soft); opacity: 0.9; }
+.natal-bar .black-countdown-label { color: rgba(255, 255, 255, 0.75); }
+.natal-bar .black-countdown-digits b { color: var(--nt-gold-soft); }
+.natal-bar .black-countdown-digits small { color: rgba(255, 255, 255, 0.6); }
+
+/* Varal de pisca-pisca embaixo da faixa */
+.natal-lights {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  overflow: hidden;
+  height: 16px;
+  padding: 0 6px;
+  background: #fff;
+}
+.natal-lights::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 3px;
+  height: 1px;
+  background: #2b3b2f;
+}
+.natal-lights > span {
+  position: relative;
+  flex-shrink: 0;
+  margin-top: 3px;
+  width: 7px;
+  height: 10px;
+  border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+  animation: natalBlink 1.6s ease-in-out infinite;
+}
+.natal-lights > span::before {
+  content: "";
+  position: absolute;
+  top: -2px; left: 1.5px;
+  width: 4px; height: 3px;
+  background: #2b3b2f;
+  border-radius: 1px;
+}
+.natal-lights > span:nth-child(4n + 1) { background: #e3203f; color: #e3203f; }
+.natal-lights > span:nth-child(4n + 2) { background: #f2c14e; color: #f2c14e; animation-delay: -0.4s; }
+.natal-lights > span:nth-child(4n + 3) { background: #2f9a5c; color: #2f9a5c; animation-delay: -0.8s; }
+.natal-lights > span:nth-child(4n + 4) { background: #e3203f; color: #e3203f; animation-delay: -1.2s; }
+@media (max-width: 767px) {
+  .natal-lights > span:nth-child(n + 25) { display: none; }
+}
+/* Tambem usado nas luzinhas da roleta */
+@keyframes natalBlink {
+  0%, 100% { opacity: 1; box-shadow: 0 0 6px 1px currentColor; }
+  50%      { opacity: 0.35; box-shadow: none; }
+}
+
+/* Selo NATAL -X% */
+.natal-badge .black-badge-tag { background: var(--nt-green); color: var(--nt-gold-soft); }
+.natal-badge > span:last-child { background: var(--nt-red-grad); color: #fff; }
+
+/* Fundo vermelho com listras dos banners da home */
+.natal-ribbon {
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0 14px, transparent 14px 28px),
+    radial-gradient(120% 140% at 100% 0%, #d8264a 0%, #a3102a 45%, var(--nt-wine) 100%);
+}
+
+/* Neve (components/layout/Snowfall.tsx) */
+.natal-snow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 35;
+}
+.natal-flake {
+  position: absolute;
+  top: -12px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 0 4px rgba(150, 160, 175, 0.55);
+  animation-name: natalSnow;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+@keyframes natalSnow {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(var(--drift, 0px), 105vh, 0); }
+}
+@media (max-width: 767px) {
+  .natal-flake:nth-child(n + 14) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .natal-snow { display: none; }
+}

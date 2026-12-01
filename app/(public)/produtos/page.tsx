@@ -3,7 +3,7 @@ import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { ProductGrid } from "./ProductGrid";
 import { sortOutOfStockLast, toCardProduct } from "@/lib/utils";
-import { getProductCategoryTree } from "@/lib/product-categories";
+import { getPublicCategoryTree } from "@/lib/product-categories";
 import { COLOR_FAMILIES, productColorFamilies, colorFamiliesOf } from "@/lib/colorFamilies";
 import { Filter } from "lucide-react";
 import { SortSelect } from "./SortSelect";
@@ -69,7 +69,7 @@ export default async function ProdutosPage({
   searchParams: Promise<SearchParams>;
 }) {
   const params = await searchParams;
-  const categoryTree = await getProductCategoryTree();
+  const categoryTree = await getPublicCategoryTree();
 
   // Categoria pai ativa, mesmo quando o filtro atual é uma de suas seções (ex: "Carteira Feminina" -> "Acessórios")
   const activeParent = params.categoria

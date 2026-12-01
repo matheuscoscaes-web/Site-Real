@@ -14,7 +14,7 @@ import { formatCurrency, formatCpf, isValidCpf, getMaxInstallments, carrinhoLibe
 import { buscarEnderecoPorCEP, FreteOption } from "@/lib/frete";
 import { loadPrefill, savePrefill, formatCep } from "@/lib/checkoutPrefill";
 import { NO_DISCOUNT } from "@/lib/black";
-import { ROLETA_LABELS, ROLETA_MAX_PARCELAS, ROLETA_PIX_PERCENT, type RoletaPremio } from "@/lib/roletaShared";
+import { ROLETA_LABELS, roletaMaxParcelas, roletaPixPercent, type RoletaPremio } from "@/lib/roletaShared";
 import {
   Lock, ChevronDown, ChevronUp, Check, Loader2, Tag, X, AlertCircle, Copy, CheckCheck, Truck,
 } from "lucide-react";
@@ -127,10 +127,11 @@ export default function CheckoutPage() {
   const freteGratis = freteGratisCupom || carrinhoTemProdutoFreteGratis(items);
   const effectiveShipping = deliveryType === "RETIRADA" || freteGratis ? 0 : (selectedShipping?.price ?? 0);
   const total = sub - couponAmount + effectiveShipping;
-  // Roleta "10% no PIX": desconto sobre os produtos (ja com cupom), sem o frete
-  const pixDiscount = roletaPremio === "PIX10" ? Math.round(Math.max(0, sub - couponAmount) * ROLETA_PIX_PERCENT) / 100 : 0;
+  // Roleta de desconto no PIX (5%, ou 10% da roleta antiga): sobre os produtos (ja com cupom), sem o frete
+  const pixPercent = roletaPixPercent(roletaPremio);
+  const pixDiscount = pixPercent > 0 ? Math.round(Math.max(0, sub - couponAmount) * pixPercent) / 100 : 0;
   const pixTotal = total - pixDiscount;
-  const maxInstallments = roletaPremio === "10X" ? Math.max(ROLETA_MAX_PARCELAS, getMaxInstallments(total)) : getMaxInstallments(total);
+  const maxInstallments = Math.max(roletaMaxParcelas(roletaPremio), getMaxInstallments(total));
 
   useEffect(() => {
     if (items.length === 0 && status !== "loading") router.push("/carrinho");
@@ -948,7 +949,7 @@ export default function CheckoutPage() {
                     <div className="space-y-4">
                       <p className="text-sm text-gray-600">
                         {pixDiscount > 0 && (
-                          <span className="block mb-1 text-green-600 font-semibold">🎡 Prêmio da roleta: {ROLETA_PIX_PERCENT}% OFF no PIX (-{formatCurrency(pixDiscount)})</span>
+                          <span className="block mb-1 text-green-600 font-semibold">🎡 Prêmio da roleta: {pixPercent}% OFF no PIX (-{formatCurrency(pixDiscount)})</span>
                         )}
                         Pague <span className="font-bold text-gray-900">{formatCurrency(pixTotal)}</span> via PIX e envie o comprovante no WhatsApp para confirmar seu pedido.
                       </p>
@@ -1183,11 +1184,11 @@ export default function CheckoutPage() {
                 </div>
                 {pixDiscount > 0 && (
                   <div className="flex justify-between text-green-600 font-semibold">
-                    <span>Total no PIX (-{ROLETA_PIX_PERCENT}%)</span><span>{formatCurrency(pixTotal)}</span>
+                    <span>Total no PIX (-{pixPercent}%)</span><span>{formatCurrency(pixTotal)}</span>
                   </div>
                 )}
                 {roletaPremio && (
-                  <p className="text-xs text-brand-700 bg-brand-50 rounded-lg px-3 py-2">🎡 Prêmio da roleta: <strong>{ROLETA_LABELS[roletaPremio]}</strong></p>
+                  <p className="text-xs text-brand-700 bg-brand-50 rounded-lg px-3 py-2">🎡 Prêmio da roleta: <strong>{ROLETA_LABELS[roletaPremio]}</strong>{roletaPremio === "BRINDE" && " (vai junto no seu pedido 🎁)"}</p>
                 )}
               </div>
             </div>

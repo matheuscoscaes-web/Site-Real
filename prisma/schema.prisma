@@ -115,7 +115,7 @@ model User {
 model RoletaPremio {
   id        String   @id @default(cuid())
   userId    String   @unique
-  premio    String // PIX10, FRETE ou 10X
+  premio    String // 8X, PIX5, BRINDE (antigos: PIX10, 10X)
   expiresAt DateTime
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -270,7 +270,7 @@ model Order {
   couponCode        String?
   couponDiscount    Float?
   couponDiscountAmount Float?
-  roletaPremio      String? // premio da roleta: PIX10, FRETE ou 10X
+  roletaPremio      String? // premio da roleta: 8X, PIX5, BRINDE (antigos: PIX10, 10X)
   vendorId          String?
   resellerId        String?
   commissionValue   Float?

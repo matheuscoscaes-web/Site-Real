@@ -11,6 +11,7 @@ import { ConfirmarPedidoButton } from "./ConfirmarPedidoButton";
 import { VendorAssignForm } from "./VendorAssignForm";
 import { ZoomableImage } from "./ZoomableImage";
 import { EtiquetaRetiradaButton } from "./EtiquetaRetiradaButton";
+import { ROLETA_LABELS, isRoletaPremio } from "@/lib/roletaShared";
 
 const STATUS_OPTIONS = ["PENDING", "PAID", "PREPARING", "SHIPPED", "DELIVERED", "CANCELLED"];
 
@@ -63,6 +64,16 @@ export default async function AdminPedidoPage({ params }: { params: Promise<{ id
           </span>
         </div>
       </div>
+
+      {order.roletaPremio === "BRINDE" && (
+        <div className="mb-6 rounded-2xl border-2 border-red-200 bg-red-50 p-4 text-red-800">
+          <p className="font-bold">🎁 Cliente ganhou BRINDE SURPRESA na roleta</p>
+          <p className="text-sm">Não esqueça de colocar o brinde exclusivo junto com o pedido.</p>
+        </div>
+      )}
+      {order.roletaPremio && order.roletaPremio !== "BRINDE" && isRoletaPremio(order.roletaPremio) && (
+        <p className="mb-4 text-sm text-gray-500">🎡 Prêmio da roleta: <strong>{ROLETA_LABELS[order.roletaPremio]}</strong></p>
+      )}
 
       <div className="mb-6">
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">

@@ -249,3 +249,9 @@ export function isValidCpf(value: string): boolean {
   };
   return check(9) && check(10);
 }
+
+/** Categorias de campanha (servem so pra montar vitrines) nao aparecem como rotulo do produto. */
+const CAMPAIGN_CATEGORIES = ["Black Friday", "Natal"];
+export function displayCategories(categories: string[]): string {
+  return categories.filter((c) => !CAMPAIGN_CATEGORIES.includes(c)).join(" · ");
+}

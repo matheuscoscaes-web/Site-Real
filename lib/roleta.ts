@@ -13,7 +13,7 @@
 import crypto from "crypto";
 import { prisma } from "./prisma";
 
-import { ROLETA_PREMIOS, ROLETA_PIX_PERCENT, isRoletaPremio, type RoletaPremio } from "./roletaShared";
+import { ROLETA_PREMIOS_SORTEIO, isRoletaPremio, roletaPixPercent, type RoletaPremio } from "./roletaShared";
 
 export * from "./roletaShared";
 
@@ -41,13 +41,13 @@ export function decodeRoletaCookie(value: string | undefined | null): { premio: 
 }
 
 export function sortearPremio(): RoletaPremio {
-  return ROLETA_PREMIOS[crypto.randomInt(ROLETA_PREMIOS.length)];
+  return ROLETA_PREMIOS_SORTEIO[crypto.randomInt(ROLETA_PREMIOS_SORTEIO.length)];
 }
 
-/** Desconto do PIX: 10% sobre o valor dos produtos (ja com cupom), sem contar o frete. */
-export function roletaPixDiscount(subtotal: number, couponDiscountAmount: number | null | undefined): number {
+/** Desconto do PIX (5% ou 10%, conforme o premio) sobre os produtos ja com cupom, sem o frete. */
+export function roletaPixDiscount(subtotal: number, couponDiscountAmount: number | null | undefined, percent: number): number {
   const base = Math.max(0, subtotal - (couponDiscountAmount ?? 0));
-  return Math.round(base * ROLETA_PIX_PERCENT) / 100;
+  return Math.round(base * percent) / 100;
 }
 
 export interface RoletaAtiva {
@@ -100,13 +100,14 @@ type PedidoValores = {
 
 /**
  * Total e comissao do pedido conforme a forma de pagamento. So muda algo quando o
- * premio e "10% no PIX": no PIX sai com desconto, no cartao/boleto volta pro cheio.
+ * premio e de desconto no PIX (5% ou 10%): no PIX sai com desconto, no cartao/boleto volta pro cheio.
  * Comissao segue a regra da criacao do pedido (2,5% revendedora, 5% vendedora)
  * sobre o que o cliente pagou pelos produtos, sem frete.
  */
 export function valoresPorPagamento(order: PedidoValores, metodo: "pix" | "outro"): { total: number; commissionValue: number | null } {
   const produtos = order.subtotal - (order.couponDiscountAmount ?? 0);
-  const desconto = order.roletaPremio === "PIX10" && metodo === "pix" ? roletaPixDiscount(order.subtotal, order.couponDiscountAmount) : 0;
+  const pct = roletaPixPercent(order.roletaPremio);
+  const desconto = pct > 0 && metodo === "pix" ? roletaPixDiscount(order.subtotal, order.couponDiscountAmount, pct) : 0;
   const pagoProdutos = produtos - desconto;
   const total = Math.round((pagoProdutos + order.shipping) * 100) / 100;
   let commissionValue = order.commissionValue;
@@ -117,13 +118,13 @@ export function valoresPorPagamento(order: PedidoValores, metodo: "pix" | "outro
 
 /**
  * Pagamento aprovado (webhook/verificacao): acerta total e comissao de pedido com
- * "10% no PIX" pela forma como foi pago de verdade (ex: gerou PIX, tentou cartao,
+ * desconto no PIX da roleta pela forma como foi pago de verdade (ex: gerou PIX, tentou cartao,
  * e no fim pagou o PIX antigo).
  */
 export async function acertarTotalPago(orderId: string, payment: { status?: string | null; payment_method_id?: string | null }): Promise<void> {
   if (payment.status !== "approved") return;
   const order = await prisma.order.findUnique({ where: { id: orderId } });
-  if (!order || order.roletaPremio !== "PIX10") return;
+  if (!order || roletaPixPercent(order.roletaPremio) === 0) return;
   const v = valoresPorPagamento(order, payment.payment_method_id === "pix" ? "pix" : "outro");
   if (v.total !== order.total || v.commissionValue !== order.commissionValue) {
     await prisma.order.update({ where: { id: orderId }, data: { total: v.total, commissionValue: v.commissionValue } });

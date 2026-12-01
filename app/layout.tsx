@@ -21,7 +21,7 @@ const playfair = Playfair_Display({
   display: "swap",
 });
 
-// Fonte condensada da campanha Black November (faixa do topo e selos)
+// Fonte condensada das campanhas (faixa do topo e selos)
 const anton = Anton({
   subsets: ["latin"],
   weight: "400",

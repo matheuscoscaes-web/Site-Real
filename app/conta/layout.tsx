@@ -6,7 +6,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { WhatsappFloatButton } from "@/components/layout/WhatsappFloatButton";
 import { WelcomeCouponPopup } from "@/components/layout/WelcomeCouponPopup";
-import { getProductCategoryTree } from "@/lib/product-categories";
+import { getPublicCategoryTree } from "@/lib/product-categories";
 import { User, Package, MapPin, Settings, ChevronRight, Network } from "lucide-react";
 import { NO_DISCOUNT, isFlashSaleActive } from "@/lib/black";
 
@@ -25,7 +25,7 @@ export default async function ContaLayout({ children }: { children: React.ReactN
   const navItems = showRede
     ? [...baseNavItems, { href: "/conta/rede", label: "Minha Rede", icon: Network, exact: false }]
     : baseNavItems;
-  const categories = await getProductCategoryTree();
+  const categories = await getPublicCategoryTree();
 
   return (
     <>

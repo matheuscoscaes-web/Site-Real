@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Heart, ShoppingBag, Check } from "lucide-react";
-import { formatCurrency, parseProductImages, isCupomElegivel, isFreteGratisElegivel, getMaxInstallments, type CardProduct } from "@/lib/utils";
+import { formatCurrency, parseProductImages, isCupomElegivel, isFreteGratisElegivel, getMaxInstallments, type CardProduct, displayCategories } from "@/lib/utils";
 import { useCartStore } from "@/store/cartStore";
 import { useMounted } from "@/lib/useMounted";
 import { useWishlistStore } from "@/store/wishlistStore";
@@ -150,7 +150,7 @@ export function ProductCard({
 
         {/* Info */}
         <div className="mt-3 px-0.5">
-          <p className="text-[10px] text-gray-400 mb-1 uppercase tracking-[0.15em] truncate">{product.categories.join(" · ")}</p>
+          <p className="text-[10px] text-gray-400 mb-1 uppercase tracking-[0.15em] truncate">{displayCategories(product.categories)}</p>
           <h3 className="text-sm font-medium text-gray-900 group-hover:text-brand-700 transition-colors line-clamp-2 leading-snug mb-1.5">
             {product.name}
           </h3>

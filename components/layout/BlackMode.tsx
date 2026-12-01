@@ -1,12 +1,13 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
-import { BLACK_END, BLACK_FRIDAY, FLASH_SALE_END, FLASH_SALE_PERCENT, NO_DISCOUNT } from "@/lib/black";
+import { BLACK_END, BLACK_FRIDAY, FLASH_SALE_END, FLASH_SALE_PERCENT, NATAL_DAY, NO_DISCOUNT } from "@/lib/black";
+import { Snowfall } from "@/components/layout/Snowfall";
 import { useCouponStore } from "@/store/couponStore";
 
-const BlackModeContext = createContext({ active: false, flashSale: false });
+const BlackModeContext = createContext({ active: false, flashSale: false, natal: false });
 
-export function BlackModeProvider({ active, flashSale, children }: { active: boolean; flashSale: boolean; children: React.ReactNode }) {
+export function BlackModeProvider({ active, flashSale, natal = false, children }: { active: boolean; flashSale: boolean; natal?: boolean; children: React.ReactNode }) {
   // Na oferta relampago os cupons ficam pausados: tira o cupom salvo no
   // navegador pra vitrine nao mostrar preco "com cupom" que nao vai valer.
   useEffect(() => {
@@ -14,15 +15,13 @@ export function BlackModeProvider({ active, flashSale, children }: { active: boo
   }, [flashSale]);
 
   return (
-    <BlackModeContext.Provider value={{ active, flashSale }}>
-      <div className={active ? "black-mode" : undefined}>{children}</div>
+    <BlackModeContext.Provider value={{ active, flashSale, natal }}>
+      <div className={active ? "black-mode" : natal ? "natal-mode" : undefined}>
+        {natal && <Snowfall />}
+        {children}
+      </div>
     </BlackModeContext.Provider>
   );
-}
-
-/** Tema Black ligado? */
-export function useBlackMode() {
-  return useContext(BlackModeContext).active;
 }
 
 /** Oferta relampago (site inteiro com desconto, cupons pausados) valendo? */
@@ -38,7 +37,7 @@ function splitTime(ms: number) {
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** Ate a Black Friday conta pra ela; depois, conta pro fim da campanha. */
-function useCountdown(flashSale: boolean) {
+function useCountdown(flashSale: boolean, natal: boolean) {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     setNow(Date.now());
@@ -46,6 +45,10 @@ function useCountdown(flashSale: boolean) {
     return () => clearInterval(id);
   }, []);
   if (now === null) return null;
+  if (natal) {
+    if (now < NATAL_DAY.getTime()) return { label: "O Natal chega em", ...splitTime(NATAL_DAY.getTime() - now) };
+    return { label: "", d: 0, h: 0, m: 0, s: 0, ended: true };
+  }
   if (flashSale && FLASH_SALE_END && now < FLASH_SALE_END.getTime()) return { label: `${FLASH_SALE_PERCENT}% off acaba em`, ...splitTime(FLASH_SALE_END.getTime() - now) };
   if (now < BLACK_FRIDAY.getTime()) return { label: "A Black Friday começa em", ...splitTime(BLACK_FRIDAY.getTime() - now) };
   if (now < BLACK_END.getTime()) return { label: "Últimas horas: acaba em", ...splitTime(BLACK_END.getTime() - now) };
@@ -53,26 +56,34 @@ function useCountdown(flashSale: boolean) {
 }
 
 const MARQUEE_ITEMS = ["Black November", "Ofertas em couro legítimo", "Black November", "Parcele sem juros", "Black November", NO_DISCOUNT ? "Couro legítimo" : "5% off no PIX"];
+const NATAL_MARQUEE_ITEMS = [
+  "Natal Hearts",
+  ...(NO_DISCOUNT ? [] : [`Site inteiro ${FLASH_SALE_PERCENT}% off`]),
+  "Presentes em couro legítimo",
+  "Natal Hearts",
+  "Parcele sem juros",
+  "Entrega para todo o Brasil",
+];
 const FLASH_MARQUEE_ITEMS = [`Site inteiro ${FLASH_SALE_PERCENT}% off`, "Black November", `Site inteiro ${FLASH_SALE_PERCENT}% off`, "Parcele sem juros", `Site inteiro ${FLASH_SALE_PERCENT}% off`, "Black November"];
 
 /** Faixa animada + contagem regressiva no topo do site. */
 export function BlackBar() {
-  const { active, flashSale } = useContext(BlackModeContext);
-  const t = useCountdown(flashSale);
-  if (!active && !flashSale) return null;
+  const { active, flashSale, natal } = useContext(BlackModeContext);
+  const t = useCountdown(flashSale, natal);
+  if (!active && !flashSale && !natal) return null;
 
   // Duplica a lista pra rolagem continua (a animacao anda 50% e recomeca)
-  const base = flashSale ? FLASH_MARQUEE_ITEMS : MARQUEE_ITEMS;
+  const base = natal ? NATAL_MARQUEE_ITEMS : flashSale ? FLASH_MARQUEE_ITEMS : MARQUEE_ITEMS;
   const items = [...base, ...base];
   const showTimer = t && !("ended" in t);
 
   return (
-    <div className="black-bar" role="region" aria-label="Black November">
+    <div className={natal ? "black-bar natal-bar" : "black-bar"} role="region" aria-label={natal ? "Natal Hearts" : "Black November"}>
       <div className="black-marquee" aria-hidden>
         <div className="black-marquee-track">
           {items.map((txt, i) => (
             <span key={i} className="black-marquee-item">
-              {txt} <span className="black-marquee-dot">✦</span>
+              {txt} <span className="black-marquee-dot">{natal ? "❄" : "✦"}</span>
             </span>
           ))}
         </div>
@@ -88,13 +99,26 @@ export function BlackBar() {
           </span>
         </div>
       )}
+      {natal && (
+        <div className="natal-lights" aria-hidden>
+          {Array.from({ length: 48 }, (_, i) => <span key={i} />)}
+        </div>
+      )}
     </div>
   );
 }
 
-/** Selo "BLACK -30%" (ou so "-30%" fora da campanha) pra por em cima da foto. */
+/** Selo "BLACK -30%" / "NATAL -30%" (ou so "-30%" fora de campanha) pra por em cima da foto. */
 export function DiscountBadge({ percent, className = "" }: { percent: number; className?: string }) {
-  const active = useBlackMode();
+  const { active, natal } = useContext(BlackModeContext);
+  if (natal && !active) {
+    return (
+      <span className={`black-badge natal-badge ${className}`}>
+        <span className="black-badge-tag">NATAL</span>
+        <span>-{percent}%</span>
+      </span>
+    );
+  }
   return active ? (
     <span className={`black-badge ${className}`}>
       <span className="black-badge-tag">BLACK</span>

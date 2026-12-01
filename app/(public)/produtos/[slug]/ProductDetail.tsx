@@ -7,7 +7,7 @@ import { useCartStore } from "@/store/cartStore";
 import { useMounted } from "@/lib/useMounted";
 import { useWishlistStore } from "@/store/wishlistStore";
 import { useCouponStore, couponUnitPrice } from "@/store/couponStore";
-import { formatCurrency, parseProductImages, isCupomElegivel, isFreteGratisElegivel, getMaxInstallments, sortSizes } from "@/lib/utils";
+import { formatCurrency, parseProductImages, isCupomElegivel, isFreteGratisElegivel, getMaxInstallments, sortSizes, displayCategories } from "@/lib/utils";
 import { ShoppingBag, Shield, RefreshCw, Minus, Plus, Heart, Share2, Check, PlayCircle, ChevronLeft, ChevronRight, Truck } from "lucide-react";
 import { Product, ProductVariant } from "@/types";
 import { AvaliacoesBadge } from "./AvaliacoesSection";
@@ -271,7 +271,7 @@ export function ProductDetail({ product }: { product: ProductWithVariants }) {
 
       {/* Info */}
       <div className="lg:sticky lg:top-28 lg:self-start">
-        <span className="eyebrow">{product.categories.join(" · ")}</span>
+        <span className="eyebrow">{displayCategories(product.categories)}</span>
         <h1 className="text-[1.9rem] md:text-4xl leading-tight font-bold text-gray-900 mt-2 mb-3">
           {product.name}
         </h1>

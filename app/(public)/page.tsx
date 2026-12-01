@@ -4,9 +4,9 @@ import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { ProductCard } from "@/components/products/ProductCard";
 import { ShopByColor } from "@/components/products/ShopByColor";
-import { Truck, Shield, RefreshCw, Headphones, ArrowRight, Instagram } from "lucide-react";
+import { Truck, Shield, RefreshCw, Headphones, ArrowRight, Instagram, Gift } from "lucide-react";
 import { sortOutOfStockLast, toCardProduct } from "@/lib/utils";
-import { isFlashSaleActive, FLASH_SALE_PERCENT, NO_DISCOUNT } from "@/lib/black";
+import { isFlashSaleActive, isNatalModeActive, FLASH_SALE_PERCENT, NO_DISCOUNT } from "@/lib/black";
 
 const getFeaturedProducts = unstable_cache(
   async () => {
@@ -31,20 +31,41 @@ const getFeaturedProducts = unstable_cache(
   { revalidate: 60, tags: ["products"] }
 );
 
-/** Produtos marcados com a categoria "Black Friday" no admin: aparecem no topo da home. */
-const BLACK_FRIDAY_CATEGORY = "Black Friday";
+/**
+ * Vitrine de Natal no topo da home. Marque produtos com a categoria "Natal" no
+ * admin pra escolher quais aparecem; sem nenhum marcado, mostra os mais
+ * recentes que nao estao em destaque.
+ */
+const NATAL_CATEGORY = "Natal";
 
-const getBlackFridayProducts = unstable_cache(
-  async () =>
-    prisma.product.findMany({
-      where: { active: true, categories: { has: BLACK_FRIDAY_CATEGORY } },
-      take: 12,
+const getNatalProducts = unstable_cache(
+  async () => {
+    const picked = await prisma.product.findMany({
+      where: { active: true, categories: { has: NATAL_CATEGORY } },
+      take: 8,
       orderBy: { updatedAt: "desc" },
       include: { variants: true },
-    }),
-  ["home-black-friday-products"],
+    });
+    if (picked.length > 0) return { products: picked, curated: true };
+    const fallback = await prisma.product.findMany({
+      where: { active: true, featured: false },
+      take: 8,
+      orderBy: { createdAt: "desc" },
+      include: { variants: true },
+    });
+    return { products: fallback, curated: false };
+  },
+  ["home-natal-products"],
   { revalidate: 60, tags: ["products"] }
 );
+
+const GIFT_GUIDE = [
+  { label: "Para ela", sub: "Bolsas", href: "/produtos?categoria=Bolsas", emoji: "👜" },
+  { label: "Para o dia a dia", sub: "Tira-colo", href: `/produtos?categoria=${encodeURIComponent("Bolsa Tira-Colo")}`, emoji: "🎀" },
+  { label: "Para ele", sub: "Masculinos", href: `/produtos?categoria=${encodeURIComponent("Produtos Masculinos")}`, emoji: "🎁" },
+  { label: "Para viajar", sub: "Mochilas", href: "/produtos?categoria=Mochilas", emoji: "🧳" },
+  { label: "Lembrancinhas", sub: "Acessórios", href: `/produtos?categoria=${encodeURIComponent("Acessórios")}`, emoji: "⭐" },
+];
 
 const DEFAULT_HERO_IMAGES: Record<number, string> = {
   1: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=600&q=80",
@@ -92,49 +113,93 @@ const benefits = [
 
 export default async function HomePage() {
   const flashSale = isFlashSaleActive();
-  const [featuredProductsRaw, categories, heroImages, blackFridayRaw] = await Promise.all([
+  const natal = isNatalModeActive();
+  const [featuredProductsRaw, categories, heroImages, natalRaw] = await Promise.all([
     getFeaturedProducts(),
     getCategories(),
     getHeroImages(),
-    getBlackFridayProducts(),
+    natal ? getNatalProducts() : Promise.resolve(null),
   ]);
-  const blackFridayProducts = sortOutOfStockLast(blackFridayRaw);
-  const blackFridayHref = `/produtos?categoria=${encodeURIComponent(BLACK_FRIDAY_CATEGORY)}`;
+  const natalProducts = natalRaw ? sortOutOfStockLast(natalRaw.products) : [];
+  const natalHref = natalRaw?.curated ? `/produtos?categoria=${encodeURIComponent(NATAL_CATEGORY)}` : "/produtos";
   const featuredProducts = sortOutOfStockLast(featuredProductsRaw);
   const hasFeatured = featuredProducts.some((p) => p.featured);
 
   return (
     <>
-      {/* BLACK FRIDAY — primeira coisa da home */}
-      {blackFridayProducts.length > 0 && (
+      {/* NATAL — primeira coisa da home */}
+      {natal && (
         <section className="pt-6 pb-12 md:pt-10 md:pb-16">
           <div className="container-main">
-            <div className="relative overflow-hidden rounded-[28px] bg-[#111] px-6 py-8 md:px-12 md:py-10 mb-8">
-              <div className="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-amber-500/25 blur-3xl" />
-              <div className="absolute -left-20 -bottom-28 w-72 h-72 rounded-full bg-amber-300/10 blur-3xl" />
-              <div className="relative flex flex-col md:flex-row md:items-end justify-between gap-5 text-white">
-                <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-amber-300 mb-3">As mais top da Black</p>
-                  <h2 className="text-4xl md:text-6xl font-bold leading-none">
-                    Black <span className="italic text-amber-200">Friday</span>
+            <div className="natal-ribbon relative overflow-hidden rounded-[28px] px-6 py-9 md:px-12 md:py-12 mb-6 text-white">
+              <div className="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-[#ff5a74]/30 blur-3xl" />
+              <div className="absolute -left-20 -bottom-28 w-72 h-72 rounded-full bg-[#d9b15a]/20 blur-3xl" />
+              {/* Fita vermelha com laco */}
+              <div className="hidden md:block absolute right-28 top-0 bottom-0 w-5 bg-gradient-to-b from-[#f1dca5] via-[#d9b15a] to-[#b8893a] shadow-lg" />
+              <div className="hidden md:flex absolute right-[5.4rem] top-6 w-16 h-16 items-center justify-center text-5xl drop-shadow-lg" aria-hidden>🎀</div>
+              <div className="relative flex flex-col md:flex-row md:items-end justify-between gap-6 md:pr-40">
+                <div className="max-w-xl">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-[#f1dca5] mb-3 flex items-center gap-2">
+                    <Gift size={14} /> Natal Hearts
+                  </p>
+                  <h2 className="text-4xl md:text-6xl font-bold leading-[1.02] mb-4">
+                    Presentes que <span className="italic text-[#f1dca5]">ficam pra sempre</span>
                   </h2>
+                  <p className="text-white/75 text-[15px] md:text-base leading-relaxed">
+                    {flashSale && !NO_DISCOUNT ? (
+                      <>Site inteiro com <b className="text-white">{FLASH_SALE_PERCENT}% off</b>, já no preço. Couro legítimo pra presentear quem você ama.</>
+                    ) : (
+                      <>Couro legítimo pra presentear quem você ama, com entrega para todo o Brasil.</>
+                    )}
+                  </p>
                 </div>
                 <Link
-                  href={blackFridayHref}
-                  className="btn-primary bg-amber-300 text-black hover:bg-amber-200 px-7 py-3.5 w-full md:w-auto flex-shrink-0"
+                  href={natalHref}
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-white text-[#8a0d23] font-semibold shadow-md hover:bg-[#fdf3f4] active:scale-[0.97] transition px-7 py-3.5 w-full md:w-auto flex-shrink-0"
                 >
-                  Ver todas <ArrowRight size={18} />
+                  Ver presentes <ArrowRight size={18} />
                 </Link>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-8 md:gap-x-6 md:gap-y-10">
-              {blackFridayProducts.map((product) => (
-                <div key={product.id}>
-                  <ProductCard product={toCardProduct(product)} />
-                </div>
+            {/* Guia de presentes */}
+            <div className="snap-row gap-2.5 -mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0 md:grid md:grid-cols-5 md:gap-4 mb-10">
+              {GIFT_GUIDE.map((g) => (
+                <Link
+                  key={g.label}
+                  href={g.href}
+                  className="group flex items-center gap-3 rounded-2xl border border-[#f1c9cf] bg-[#fff5f6] px-4 py-3.5 w-[58%] sm:w-[36%] md:w-auto transition-colors hover:border-[#b3122e]/40 hover:bg-[#fdf3f4]"
+                >
+                  <span className="w-10 h-10 rounded-full bg-white shadow-sm ring-1 ring-[#f1c9cf] flex items-center justify-center text-xl flex-shrink-0" aria-hidden>{g.emoji}</span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-gray-900 group-hover:text-[#b3122e] transition-colors">{g.label}</span>
+                    <span className="block text-xs text-gray-500">{g.sub}</span>
+                  </span>
+                </Link>
               ))}
             </div>
+
+            {natalProducts.length > 0 && (
+              <>
+                <div className="flex items-end justify-between mb-6">
+                  <div>
+                    <p className="eyebrow mb-2">{natalRaw?.curated ? "Seleção de Natal" : "Ideias de presente"}</p>
+                    <h2 className="section-title">Presentes de Natal</h2>
+                  </div>
+                  <Link href={natalHref} className="hidden md:inline-flex items-center gap-2 text-sm font-semibold text-gray-900 hover:text-[#b3122e] transition-colors group">
+                    Ver todos
+                    <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
+                  </Link>
+                </div>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-8 md:gap-x-6 md:gap-y-10">
+                  {natalProducts.map((product) => (
+                    <div key={product.id}>
+                      <ProductCard product={toCardProduct(product)} />
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         </section>
       )}
@@ -301,21 +366,28 @@ export default async function HomePage() {
       <section className="pb-16 md:pb-24">
         <div className="container-main">
           {NO_DISCOUNT ? null : flashSale ? (
-          <div className="reveal relative overflow-hidden rounded-[32px] bg-[#111] px-6 py-12 md:p-16">
-            <div className="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-amber-500/25 blur-3xl" />
-            <div className="absolute -left-20 -bottom-28 w-72 h-72 rounded-full bg-amber-300/10 blur-3xl" />
+          <div className={`reveal relative overflow-hidden rounded-[32px] px-6 py-12 md:p-16 ${natal ? "natal-ribbon" : "bg-[#111]"}`}>
+            <div className={`absolute -right-24 -top-24 w-80 h-80 rounded-full blur-3xl ${natal ? "bg-[#ff5a74]/30" : "bg-amber-500/25"}`} />
+            <div className={`absolute -left-20 -bottom-28 w-72 h-72 rounded-full blur-3xl ${natal ? "bg-[#d9b15a]/20" : "bg-amber-300/10"}`} />
             <div className="relative flex flex-col md:flex-row items-center justify-between gap-8 text-center md:text-left">
               <div className="text-white">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-amber-300 mb-4">Black November</p>
+                <p className={`text-[11px] font-semibold uppercase tracking-[0.3em] mb-4 ${natal ? "text-[#f1dca5]" : "text-amber-300"}`}>
+                  {natal ? "🎄 Natal Hearts" : "Oferta especial"}
+                </p>
                 <h3 className="text-3xl md:text-5xl font-bold leading-tight mb-4">
-                  Site inteiro com<br className="hidden md:block" /> <span className="italic text-amber-200">{FLASH_SALE_PERCENT}% off</span>
+                  Site inteiro com<br className="hidden md:block" /> <span className={`italic ${natal ? "text-[#f1dca5]" : "text-amber-200"}`}>{FLASH_SALE_PERCENT}% off</span>
                 </h3>
                 <p className="text-white/70">
-                  O desconto já está no preço de todos os produtos. Cupons pausados por enquanto.
+                  {natal
+                    ? "O desconto já está no preço de todos os produtos. Garanta seus presentes com antecedência!"
+                    : "O desconto já está no preço de todos os produtos. Cupons pausados por enquanto."}
                 </p>
               </div>
-              <Link href="/produtos" className="btn-primary bg-amber-300 text-black hover:bg-amber-200 px-8 py-4 flex-shrink-0 w-full md:w-auto">
-                Aproveitar agora <ArrowRight size={18} />
+              <Link
+                href="/produtos"
+                className={`btn-primary px-8 py-4 flex-shrink-0 w-full md:w-auto ${natal ? "" : "bg-amber-300 text-black hover:bg-amber-200"}`}
+              >
+                {natal ? "Escolher presentes" : "Aproveitar agora"} <ArrowRight size={18} />
               </Link>
             </div>
           </div>

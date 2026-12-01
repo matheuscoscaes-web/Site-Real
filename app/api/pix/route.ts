@@ -7,7 +7,7 @@ import { ownsOrder } from "@/lib/guestOrder";
 import { ensureStockForPayment } from "@/lib/orders";
 import { InsufficientStockError } from "@/lib/stock";
 import { isValidCpf } from "@/lib/utils";
-import { valoresPorPagamento } from "@/lib/roleta";
+import { roletaPixPercent, valoresPorPagamento } from "@/lib/roleta";
 
 const client = new MercadoPagoConfig({ accessToken: process.env.MP_ACCESS_TOKEN! });
 
@@ -35,8 +35,8 @@ export async function POST(request: NextRequest) {
     throw err;
   }
 
-  // Premio da roleta "10% no PIX": desconto sobre os produtos, so quando paga no PIX
-  const pixValores = order.roletaPremio === "PIX10" ? valoresPorPagamento(order, "pix") : null;
+  // Premio da roleta de desconto no PIX: desconto sobre os produtos, so quando paga no PIX
+  const pixValores = roletaPixPercent(order.roletaPremio) > 0 ? valoresPorPagamento(order, "pix") : null;
   const pixAmount = pixValores ? pixValores.total : order.total;
 
   const payment = new Payment(client);

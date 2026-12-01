@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { ownsOrder } from "@/lib/guestOrder";
 import { updateOrderStatus, ensureStockForPayment } from "@/lib/orders";
 import { InsufficientStockError } from "@/lib/stock";
-import { valoresPorPagamento } from "@/lib/roleta";
+import { roletaMaxParcelas, roletaPixPercent, valoresPorPagamento } from "@/lib/roleta";
 import { getMaxInstallments } from "@/lib/utils";
 
 const client = new MercadoPagoConfig({ accessToken: process.env.MP_ACCESS_TOKEN! });
@@ -33,11 +33,11 @@ export async function POST(request: NextRequest) {
 
   // Se a pessoa gerou PIX com o 10% da roleta e depois foi pro cartao/boleto, o
   // total do pedido volta pro valor cheio (o desconto e so no PIX).
-  const cardValores = order.roletaPremio === "PIX10" ? valoresPorPagamento(order, "outro") : null;
+  const cardValores = roletaPixPercent(order.roletaPremio) > 0 ? valoresPorPagamento(order, "outro") : null;
   const cardTotal = cardValores ? cardValores.total : order.total;
 
-  // Parcelas: ate 6x (10x a partir de R$600), ou 10x pra quem ganhou na roleta
-  const maxParcelas = order.roletaPremio === "10X" ? Math.max(10, getMaxInstallments(cardTotal)) : getMaxInstallments(cardTotal);
+  // Parcelas: ate 6x (10x a partir de R$600), ou o que a roleta liberou (8x/10x)
+  const maxParcelas = Math.max(roletaMaxParcelas(order.roletaPremio), getMaxInstallments(cardTotal));
   const parcelas = Number((formData as { installments?: unknown })?.installments ?? 1);
   if (Number.isFinite(parcelas) && parcelas > maxParcelas) {
     return NextResponse.json({ error: `Este pedido pode ser parcelado em até ${maxParcelas}x sem juros.` }, { status: 400 });

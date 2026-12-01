@@ -22,3 +22,11 @@ export const getProductCategoryTree = unstable_cache(
   ["product-categories"],
   { revalidate: 300, tags: ["product-categories"] }
 );
+
+/** Categorias de campanha encerrada: continuam no admin, mas somem do menu e dos filtros da loja. */
+const HIDDEN_PUBLIC_CATEGORIES = ["Black Friday"];
+
+/** Arvore de categorias pra loja (menu, rodape e filtros). */
+export async function getPublicCategoryTree(): Promise<ProductCategoryNode[]> {
+  return (await getProductCategoryTree()).filter((c) => !HIDDEN_PUBLIC_CATEGORIES.includes(c.name));
+}

@@ -20,6 +20,23 @@ export const NO_DISCOUNT = false;
 export const BLACK_FRIDAY = new Date("2026-11-27T00:00:00-03:00");
 export const BLACK_END = new Date("2026-12-01T00:00:00-03:00");
 
+/* ------------------------------------------------------------------
+ * Campanha NATAL (depois da Black): tema claro vermelho/verde/dourado,
+ * neve, faixa com contagem pro Natal e selo "NATAL -50%".
+ * Pra forcar: NATAL_MODE=on / NATAL_MODE=off nas variaveis de ambiente.
+ * ------------------------------------------------------------------ */
+export const NATAL_START = BLACK_END;
+export const NATAL_DAY = new Date("2026-12-25T00:00:00-03:00");
+export const NATAL_END = new Date("2026-12-26T00:00:00-03:00");
+
+export function isNatalModeActive(now = Date.now()): boolean {
+  const flag = process.env.NATAL_MODE?.trim().toLowerCase();
+  if (flag === "on") return true;
+  if (flag === "off") return false;
+  if (isBlackModeActive(now)) return false;
+  return now >= NATAL_START.getTime() && now < NATAL_END.getTime();
+}
+
 export function isBlackModeActive(now = Date.now()): boolean {
   const flag = process.env.BLACK_MODE?.trim().toLowerCase();
   if (flag === "on") return true;
@@ -47,7 +64,7 @@ export function discountPercent(oldPrice: number | null | undefined, price: numb
 export const FLASH_SALE_START = new Date("2026-11-12T00:00:00-03:00");
 export const FLASH_SALE_END: Date | null = null;
 export const FLASH_SALE_PERCENT = 50;
-export const FLASH_SALE_COUPON_ERROR = "Os cupons estão pausados: o site inteiro já está com 50% off 🖤";
+export const FLASH_SALE_COUPON_ERROR = "Os cupons estão pausados: o site inteiro já está com 50% off 🎄";
 
 export function isFlashSaleActive(now = Date.now()): boolean {
   if (NO_DISCOUNT) return false;
@@ -72,7 +89,7 @@ export function currentPrice(price: number, now = Date.now()): number {
 
 /**
  * Aplica a oferta relampago num produto antes de mandar pra vitrine: preco pela
- * metade, preco cheio como "de" (vira o selo BLACK -50%) e sem frete gratis.
+ * metade, preco cheio como "de" (vira o selo NATAL -50%) e sem frete gratis.
  */
 export function withFlashSale<T extends { price: number; precoAntigo?: number | null; freteGratis?: boolean }>(p: T): T {
   if (!isFlashSaleActive()) return p;
