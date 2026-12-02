@@ -62,7 +62,8 @@ export function discountPercent(oldPrice: number | null | undefined, price: numb
  * variaveis de ambiente (FLASH_SALE=on forca ligada).
  * ------------------------------------------------------------------ */
 export const FLASH_SALE_START = new Date("2026-11-12T00:00:00-03:00");
-export const FLASH_SALE_END: Date | null = null;
+// 02/12/2026: oferta encerrada -> precos cheios e cupons funcionando de novo.
+export const FLASH_SALE_END: Date | null = new Date("2026-12-02T00:00:00-03:00");
 export const FLASH_SALE_PERCENT = 50;
 export const FLASH_SALE_COUPON_ERROR = "Os cupons estão pausados: o site inteiro já está com 50% off 🎄";
 
