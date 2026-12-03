@@ -128,7 +128,8 @@ export function ProductDetail({ product }: { product: ProductWithVariants }) {
       productId: product.id,
       name: product.name,
       price: product.price,
-      image: images[0]?.url || "",
+      // Foto da cor escolhida: o carrinho mostrava a primeira foto (às vezes de outra cor)
+      image: displayImages[0]?.url || images[0]?.url || "",
       quantity,
       color: selectedColor || undefined,
       size: selectedSize || undefined,

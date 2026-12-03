@@ -53,6 +53,22 @@ function buildCardProduct(p: Product, matchesColor?: (color: string) => boolean)
       const own = allImages.filter((i) => i.color === preferredColor);
       if (own.length > 0) images = [...own, ...allImages.filter((i) => i.color !== preferredColor)];
     }
+  } else {
+    // Capa do card: nunca uma cor esgotada. Se a foto principal for de uma cor sem
+    // estoque, usa as fotos da primeira cor (na ordem das fotos) que ainda tem.
+    const stockOf = (color: string) =>
+      (p.variants ?? []).filter((v) => v.color === color).reduce((s, v) => s + v.stock, 0);
+    const capa = allImages[0];
+    if (capa?.color && stockOf(capa.color) === 0) {
+      const disponivel = allImages.find((i) => i.color && stockOf(i.color) > 0)?.color;
+      if (disponivel) {
+        preferredColor = disponivel;
+        images = [
+          ...allImages.filter((i) => i.color === disponivel),
+          ...allImages.filter((i) => i.color !== disponivel && (!i.color || stockOf(i.color) > 0)),
+        ];
+      }
+    }
   }
   return {
     id: p.id,

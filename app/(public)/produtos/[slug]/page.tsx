@@ -37,7 +37,9 @@ export async function generateMetadata({
   if (!product) return {};
 
   const images = parseProductImages(product.images);
-  const imageUrl = images[0]?.url;
+  // Prévia do link (WhatsApp/Instagram): foto de uma cor que tem estoque
+  const stockOf = (color: string) => product.variants.filter((v) => v.color === color).reduce((s, v) => s + v.stock, 0);
+  const imageUrl = (images.find((i) => !i.color || stockOf(i.color) > 0) ?? images[0])?.url;
   const url = `${SITE_URL}/produtos/${product.slug}`;
 
   return {

@@ -38,7 +38,8 @@ const getColorTiles = unstable_cache(
         const isBag = p.categories.includes("Bolsas") || /^bolsa/i.test(p.name);
         for (const v of matching) {
           const pure = colorFamiliesOf(v.color).length === 1 && (v.color ?? "").toLowerCase().includes(family.keywords[0]);
-          const score = (isBag ? 4 : 0) + (v.stock > 0 ? 2 : 0) + (pure ? 1 : 0);
+          // Estoque pesa mais que tudo: a foto nunca é de uma cor esgotada se houver outra
+          const score = (v.stock > 0 ? 4 : 0) + (isBag ? 2 : 0) + (pure ? 1 : 0);
           if (score <= bestScore) continue;
           const photo = parseProductImages(p.images).find((i) => i.color === v.color);
           if (!photo?.url) continue;
