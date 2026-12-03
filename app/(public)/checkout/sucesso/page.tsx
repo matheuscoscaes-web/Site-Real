@@ -43,7 +43,7 @@ export default async function SucessoPage({
           <CheckCircle className="text-green-600" size={40} />
         </div>
         <h1 className="text-3xl font-bold text-gray-900 mb-2" style={{ fontFamily: "Playfair Display, serif" }}>
-          Pedido realizado com sucesso! 🎉
+          {order.status === "PENDING" ? "Pedido recebido! 🎉" : "Pedido realizado com sucesso! 🎉"}
         </h1>
         <p className="text-gray-500">
           Obrigada pela sua compra, <strong>{order.user.name.split(" ")[0]}</strong>! Veja abaixo os detalhes.
@@ -54,11 +54,13 @@ export default async function SucessoPage({
       <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 mb-6 flex items-start gap-3">
         <Mail size={20} className="text-blue-600 flex-shrink-0 mt-0.5" />
         <div>
-          <p className="text-sm font-semibold text-blue-800">Compra atualizada!</p>
+          <p className="text-sm font-semibold text-blue-800">
+            {order.status === "PENDING" ? "Seu pedido está guardado — estamos confirmando o pagamento" : "Pagamento confirmado!"}
+          </p>
           <p className="text-sm text-blue-600">
             {order.status === "PAID"
               ? <>Seu pagamento foi confirmado e enviamos um e-mail para <strong>{order.user.email}</strong> com os detalhes.</>
-              : <>Assim que o pagamento for confirmado, você recebe um e-mail em <strong>{order.user.email}</strong>.</>
+              : <>Se você já pagou, não se preocupe: a confirmação do banco costuma levar só alguns minutos e você recebe um e-mail em <strong>{order.user.email}</strong>. O carrinho fica vazio porque os itens já estão neste pedido.</>
             } Quando o pedido for postado, avisamos por e-mail de novo — mas você também pode acompanhar tudo a qualquer momento pelo site, em "Meus Pedidos".
             {!session && <> Para entrar no site, é só criar sua senha no botão &quot;Criar senha para acompanhar&quot; aqui embaixo.</>}
           </p>
@@ -82,7 +84,7 @@ export default async function SucessoPage({
           <div className="flex items-center justify-between mb-1">
             <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</span>
             <span className={`badge font-bold ${ORDER_STATUS_COLORS[order.status]}`}>
-              {ORDER_STATUS_LABELS[order.status]}
+              {order.status === "PENDING" ? "Confirmando pagamento" : ORDER_STATUS_LABELS[order.status]}
             </span>
           </div>
           <div className="flex items-center justify-between mt-3">

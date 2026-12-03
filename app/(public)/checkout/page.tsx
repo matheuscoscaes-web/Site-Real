@@ -61,8 +61,19 @@ interface BoletoData {
 export default function CheckoutPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
-  const { items, subtotal, eligibleSubtotal, clearCart } = useCartStore();
+  const { items: cartItems, clearCart } = useCartStore();
   const mounted = useMounted();
+  // Depois que o pagamento sai, o carrinho é limpo — mas a tela continua mostrando
+  // o que a pessoa comprou. Antes o resumo zerava e ela era jogada pro carrinho vazio,
+  // e parecia golpe ("paguei e meu carrinho sumiu").
+  const [itensPedido, setItensPedido] = useState<typeof cartItems | null>(null);
+  const items = itensPedido ?? cartItems;
+  const subtotal = () => items.reduce((s, i) => s + i.price * i.quantity, 0);
+  const eligibleSubtotal = () => items.reduce((s, i) => (i.cupomElegivel !== false ? s + i.price * i.quantity : s), 0);
+  function fecharCarrinho() {
+    setItensPedido((atual) => atual ?? cartItems);
+    clearCart();
+  }
 
   const [step, setStep] = useState(1);
   const [deliveryType, setDeliveryType] = useState<"ENTREGA" | "RETIRADA">("ENTREGA");
@@ -134,8 +145,9 @@ export default function CheckoutPage() {
   const maxInstallments = Math.max(roletaMaxParcelas(roletaPremio), getMaxInstallments(total));
 
   useEffect(() => {
-    if (items.length === 0 && status !== "loading") router.push("/carrinho");
-  }, [status, items.length, router]);
+    // Com pedido já criado, nunca manda pro carrinho (ele é limpo depois do pagamento)
+    if (items.length === 0 && !currentOrderId && status !== "loading") router.push("/carrinho");
+  }, [status, items.length, currentOrderId, router]);
 
   // Se o total cair (cupom, troca de frete...) e a pessoa tiver escolhido mais
   // parcelas do que o novo limite permite, reduz pro maximo ainda valido.
@@ -232,13 +244,14 @@ export default function CheckoutPage() {
         });
         const data = await res.json();
         if (data.status === "PAID") {
-          clearCart();
+          fecharCarrinho();
           router.push(`/checkout/sucesso?pedido=${currentOrderId}`);
         }
       } catch { /* tenta de novo no próximo ciclo */ }
     }, 5000);
     return () => clearInterval(interval);
-  }, [pixDireto, currentOrderId, guestToken, clearCart, router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pixDireto, currentOrderId, guestToken, router]);
 
   if (status === "loading" || !mounted) {
     return (
@@ -389,8 +402,14 @@ export default function CheckoutPage() {
         savePrefill({ lastGuestOrder: { id: order.id, token: order.guestToken } });
       }
       // CPF já foi digitado no endereço: o PIX não precisa pedir de novo
-      if (deliveryType === "ENTREGA") setPixCpf((p) => p || address.cpf);
+      const cpfConhecido = pixCpf || (deliveryType === "ENTREGA" ? address.cpf : "");
+      if (cpfConhecido) setPixCpf(cpfConhecido);
       setStep(2);
+      // Já abre com o QR Code pronto: muita gente chegava aqui e desistia antes de
+      // clicar em "Gerar QR Code" (ficavam vários pedidos repetidos sem pagamento)
+      if (paymentTab === "PIX" && isValidCpf(cpfConhecido.replace(/\D/g, ""))) {
+        gerarPixDireto({ orderId: order.id, token: order.guestToken ?? guestToken, cpf: cpfConhecido });
+      }
     } catch {
       setErro("Erro de conexão ao registrar pedido. Verifique sua internet e tente novamente.");
     } finally {
@@ -412,18 +431,18 @@ export default function CheckoutPage() {
       const data = await res.json();
 
       if (data.status === "approved") {
-        clearCart();
+        fecharCarrinho();
         router.push(`/checkout/sucesso?pedido=${currentOrderId}`);
       } else if (data.status === "pending" && data.qrCode) {
-        clearCart();
+        fecharCarrinho();
         setPixData({ orderId: currentOrderId, qrCode: data.qrCode, qrCodeBase64: data.qrCodeBase64 });
         setStep(3);
       } else if (data.status === "pending" && data.boletoUrl) {
-        clearCart();
+        fecharCarrinho();
         setBoletoData({ orderId: currentOrderId, url: data.boletoUrl, code: data.boletoCode ?? "" });
         setStep(3);
       } else if (data.status === "in_process") {
-        clearCart();
+        fecharCarrinho();
         router.push(`/checkout/sucesso?pedido=${currentOrderId}`);
       } else if (data.error) {
         setErro(data.error);
@@ -435,9 +454,11 @@ export default function CheckoutPage() {
     }
   }
 
-  async function gerarPixDireto() {
-    if (!currentOrderId) return;
-    const cpfDigits = pixCpf.replace(/\D/g, "");
+  async function gerarPixDireto(dados?: { orderId: string; token: string | null; cpf: string }) {
+    const orderId = dados?.orderId ?? currentOrderId;
+    const token = dados ? dados.token : guestToken;
+    if (!orderId) return;
+    const cpfDigits = (dados?.cpf ?? pixCpf).replace(/\D/g, "");
     if (!isValidCpf(cpfDigits)) {
       setPixCpfError(cpfDigits.length !== 11 ? "O CPF tem 11 números — confira se faltou algum." : "Esse CPF não existe — confira se não trocou algum número.");
       return;
@@ -449,7 +470,7 @@ export default function CheckoutPage() {
       const res = await fetch("/api/pix", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ valor: total, orderId: currentOrderId, cpf: cpfDigits, orderToken: guestToken }),
+        body: JSON.stringify({ valor: total, orderId, cpf: cpfDigits, orderToken: token }),
       });
       const data = await res.json();
       if (data.qrCode) setPixDireto(data);
@@ -951,7 +972,7 @@ export default function CheckoutPage() {
                         {pixDiscount > 0 && (
                           <span className="block mb-1 text-green-600 font-semibold">🎡 Prêmio da roleta: {pixPercent}% OFF no PIX (-{formatCurrency(pixDiscount)})</span>
                         )}
-                        Pague <span className="font-bold text-gray-900">{formatCurrency(pixTotal)}</span> via PIX e envie o comprovante no WhatsApp para confirmar seu pedido.
+                        Pague <span className="font-bold text-gray-900">{formatCurrency(pixTotal)}</span> via PIX. A confirmação é automática — não precisa mandar comprovante.
                       </p>
                       <div className="text-left max-w-xs mx-auto">
                         <label className="label">CPF do titular *</label>
@@ -970,7 +991,7 @@ export default function CheckoutPage() {
                         {pixCpfError && <p className="text-xs text-red-600 mt-1">{pixCpfError}</p>}
                       </div>
                       <button
-                        onClick={gerarPixDireto}
+                        onClick={() => gerarPixDireto()}
                         disabled={loadingPixDireto}
                         className="btn-primary gap-2"
                       >
@@ -991,6 +1012,11 @@ export default function CheckoutPage() {
                       <p className="text-sm font-semibold text-gray-700">
                         Valor: <span className="text-brand-700">{formatCurrency(pixTotal)}</span>
                       </p>
+                      {currentOrderId && (
+                        <p className="text-xs text-gray-400">
+                          Pedido <span className="font-mono font-semibold text-gray-600">#{currentOrderId.slice(-8).toUpperCase()}</span> já registrado — depois do pagamento você vai direto pra página do pedido.
+                        </p>
+                      )}
                       <p className="text-xs text-gray-500 mb-1">Ou copie o código PIX (copia e cola):</p>
                       <div className="bg-gray-50 rounded-xl px-4 py-3 text-xs font-mono text-gray-700 break-all text-left">
                         {pixDireto.qrCode}
@@ -1001,7 +1027,7 @@ export default function CheckoutPage() {
                       <p className="text-xs text-gray-400 mt-2 flex items-center justify-center gap-1.5">
                         <Loader2 size={12} className="animate-spin" /> Verificando pagamento automaticamente...
                       </p>
-                      <button onClick={() => { clearCart(); router.push(`/checkout/sucesso?pedido=${currentOrderId}`); }} className="btn-primary w-full mt-2">
+                      <button onClick={() => { fecharCarrinho(); router.push(`/checkout/sucesso?pedido=${currentOrderId}`); }} className="btn-primary w-full mt-2">
                         Já paguei — ver meu pedido
                       </button>
                     </div>
@@ -1060,7 +1086,10 @@ export default function CheckoutPage() {
               <h2 className="text-2xl font-bold text-gray-900 mb-1" style={{ fontFamily: "Playfair Display, serif" }}>
                 Pedido registrado!
               </h2>
-              <p className="text-gray-500 text-sm mb-6">Pague o PIX abaixo para confirmar sua compra.</p>
+              <p className="text-gray-500 text-sm mb-1">Pague o PIX abaixo para confirmar sua compra.</p>
+              <p className="text-xs text-gray-400 mb-6">
+                Pedido <span className="font-mono font-semibold text-gray-600">#{pixData.orderId.slice(-8).toUpperCase()}</span> — seus itens estão guardados nele (por isso o carrinho fica vazio).
+              </p>
 
               {pixData.qrCodeBase64 && (
                 <div className="flex justify-center mb-4">
@@ -1085,7 +1114,7 @@ export default function CheckoutPage() {
 
               <p className="text-xs text-gray-400 mb-4">O pagamento é confirmado automaticamente após o PIX ser pago.</p>
 
-              <Link href={`/conta/pedidos`} className="btn-outline w-full justify-center">
+              <Link href={`/checkout/sucesso?pedido=${pixData.orderId}`} className="btn-outline w-full justify-center">
                 Acompanhar pedido
               </Link>
             </div>
@@ -1099,7 +1128,10 @@ export default function CheckoutPage() {
               <h2 className="text-2xl font-bold text-gray-900 mb-1" style={{ fontFamily: "Playfair Display, serif" }}>
                 Boleto gerado!
               </h2>
-              <p className="text-gray-500 text-sm mb-6">Pague o boleto até o vencimento para confirmar sua compra.</p>
+              <p className="text-gray-500 text-sm mb-1">Pague o boleto até o vencimento para confirmar sua compra.</p>
+              <p className="text-xs text-gray-400 mb-6">
+                Pedido <span className="font-mono font-semibold text-gray-600">#{boletoData.orderId.slice(-8).toUpperCase()}</span> — seus itens estão guardados nele (por isso o carrinho fica vazio).
+              </p>
 
               {boletoData.code && (
                 <>
@@ -1118,7 +1150,7 @@ export default function CheckoutPage() {
                 </a>
               )}
 
-              <Link href="/conta/pedidos" className="btn-outline w-full justify-center">
+              <Link href={`/checkout/sucesso?pedido=${boletoData.orderId}`} className="btn-outline w-full justify-center">
                 Acompanhar pedido
               </Link>
             </div>
