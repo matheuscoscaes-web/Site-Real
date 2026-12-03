@@ -44,7 +44,7 @@ export function sortearPremio(): RoletaPremio {
   return ROLETA_PREMIOS_SORTEIO[crypto.randomInt(ROLETA_PREMIOS_SORTEIO.length)];
 }
 
-/** Desconto do PIX (5% ou 10%, conforme o premio) sobre os produtos ja com cupom, sem o frete. */
+/** Desconto do PIX (5%) sobre os produtos ja com cupom, sem o frete. */
 export function roletaPixDiscount(subtotal: number, couponDiscountAmount: number | null | undefined, percent: number): number {
   const base = Math.max(0, subtotal - (couponDiscountAmount ?? 0));
   return Math.round(base * percent) / 100;
@@ -100,7 +100,7 @@ type PedidoValores = {
 
 /**
  * Total e comissao do pedido conforme a forma de pagamento. So muda algo quando o
- * premio e de desconto no PIX (5% ou 10%): no PIX sai com desconto, no cartao/boleto volta pro cheio.
+ * premio e de desconto no PIX (5%): no PIX sai com desconto, no cartao/boleto volta pro cheio.
  * Comissao segue a regra da criacao do pedido (2,5% revendedora, 5% vendedora)
  * sobre o que o cliente pagou pelos produtos, sem frete.
  */

@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
     throw err;
   }
 
-  // Se a pessoa gerou PIX com o 10% da roleta e depois foi pro cartao/boleto, o
+  // Se a pessoa gerou PIX com o 5% da roleta e depois foi pro cartao/boleto, o
   // total do pedido volta pro valor cheio (o desconto e so no PIX).
   const cardValores = roletaPixPercent(order.roletaPremio) > 0 ? valoresPorPagamento(order, "outro") : null;
   const cardTotal = cardValores ? cardValores.total : order.total;

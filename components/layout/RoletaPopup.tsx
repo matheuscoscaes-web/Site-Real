@@ -15,7 +15,7 @@ const TEXTO_FATIA: Record<RoletaPremio, [string, string]> = {
   "8X": ["8x SEM", "JUROS"],
   PIX5: ["5% OFF", "no PIX"],
   BRINDE: ["BRINDE", "SURPRESA"],
-  PIX10: ["10% OFF", "no PIX"],
+  PIX10: ["5% OFF", "no PIX"],
   "10X": ["10x SEM", "JUROS"],
 };
 const OURO = "#d9b15a";

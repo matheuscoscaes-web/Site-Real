@@ -138,7 +138,7 @@ export default function CheckoutPage() {
   const freteGratis = freteGratisCupom || carrinhoTemProdutoFreteGratis(items);
   const effectiveShipping = deliveryType === "RETIRADA" || freteGratis ? 0 : (selectedShipping?.price ?? 0);
   const total = sub - couponAmount + effectiveShipping;
-  // Roleta de desconto no PIX (5%, ou 10% da roleta antiga): sobre os produtos (ja com cupom), sem o frete
+  // Roleta de desconto no PIX (5%): sobre os produtos (ja com cupom), sem o frete
   const pixPercent = roletaPixPercent(roletaPremio);
   const pixDiscount = pixPercent > 0 ? Math.round(Math.max(0, sub - couponAmount) * pixPercent) / 100 : 0;
   const pixTotal = total - pixDiscount;
