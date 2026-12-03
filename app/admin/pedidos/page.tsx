@@ -19,9 +19,9 @@ const ORIGEM_LIST = [
 export default async function AdminPedidosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; origem?: string; vendorId?: string; busca?: string; pagina?: string }>;
+  searchParams: Promise<{ status?: string; origem?: string; vendorId?: string; busca?: string; pagina?: string; cupom?: string }>;
 }) {
-  const { status, origem, vendorId, busca, pagina } = await searchParams;
+  const { status, origem, vendorId, busca, pagina, cupom } = await searchParams;
   const page = Math.max(1, Number(pagina) || 1);
 
   // Atualiza rastreio/status com o Melhor Envio antes de listar (reserva do webhook)
@@ -29,6 +29,7 @@ export default async function AdminPedidosPage({
 
   const where: Record<string, unknown> = {};
   if (status) where.status = status;
+  if (cupom) where.couponCode = cupom;
   if (vendorId) where.vendorId = vendorId;
   else if (origem === "site") where.vendorId = null;
   else if (origem === "vendedor") { where.vendorId = { not: null }; where.resellerId = null; }
@@ -38,12 +39,14 @@ export default async function AdminPedidosPage({
     where.OR = [
       { user: { name: { contains: termo, mode: "insensitive" } } },
       { user: { phone: { contains: termo } } },
+      { couponCode: { contains: termo, mode: "insensitive" } },
       { items: { some: { product: { name: { contains: termo, mode: "insensitive" } } } } },
     ];
   }
 
   // 50 por página: antes a lista desenhava todos os pedidos de uma vez
-  const [total, orders, vendors] = await Promise.all([
+  const desde30d = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const [total, orders, vendors, cuponsUsados] = await Promise.all([
     prisma.order.count({ where }),
     prisma.order.findMany({
       where,
@@ -58,6 +61,7 @@ export default async function AdminPedidosPage({
         confirmedAt: true,
         paymentMethod: true,
         trackingCode: true,
+        couponCode: true,
         user: { select: { name: true, email: true } },
         _count: { select: { items: true } },
         vendor: { select: { user: { select: { name: true } } } },
@@ -65,7 +69,15 @@ export default async function AdminPedidosPage({
       },
     }),
     prisma.vendor.findMany({ select: { id: true, user: { select: { name: true } } }, orderBy: { createdAt: "desc" } }),
+    // Quais cupons a clientela está usando (só pedidos pagos dos últimos 30 dias)
+    prisma.order.groupBy({
+      by: ["couponCode"],
+      where: { couponCode: { not: null }, createdAt: { gte: desde30d }, status: { in: ["PAID", "PREPARING", "SHIPPED", "DELIVERED"] } },
+      _count: { _all: true },
+      _sum: { couponDiscountAmount: true, total: true },
+    }),
   ]);
+  const rankingCupons = [...cuponsUsados].sort((a, b) => b._count._all - a._count._all);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const pageHref = (p: number) => ({
     pathname: "/admin/pedidos",
@@ -74,6 +86,7 @@ export default async function AdminPedidosPage({
       ...(origem ? { origem } : {}),
       ...(vendorId ? { vendorId } : {}),
       ...(busca ? { busca } : {}),
+      ...(cupom ? { cupom } : {}),
       ...(p > 1 ? { pagina: String(p) } : {}),
     },
   });
@@ -83,7 +96,7 @@ export default async function AdminPedidosPage({
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Pedidos</h1>
-          <p className="text-sm text-gray-500 mt-1">{total} pedido{total !== 1 ? "s" : ""}{status ? ` com status "${ORDER_STATUS_LABELS[status]}"` : ""}</p>
+          <p className="text-sm text-gray-500 mt-1">{total} pedido{total !== 1 ? "s" : ""}{status ? ` com status "${ORDER_STATUS_LABELS[status]}"` : ""}{cupom ? ` com o cupom ${cupom}` : ""}</p>
         </div>
         <div className="flex items-center gap-2">
           <VerificarPagamentosButton />
@@ -93,7 +106,36 @@ export default async function AdminPedidosPage({
         </div>
       </div>
 
-      {/* Busca por produto, cliente ou telefone */}
+      {/* Cupons usados nos últimos 30 dias */}
+      {rankingCupons.length > 0 && (
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 mb-5">
+          <div className="flex items-baseline justify-between gap-3 mb-3">
+            <p className="text-sm font-bold text-gray-900">Cupons usados nos últimos 30 dias <span className="font-normal text-gray-400">(pedidos pagos)</span></p>
+            {cupom && (
+              <Link href={{ pathname: "/admin/pedidos", query: { ...(status ? { status } : {}), ...(origem ? { origem } : {}), ...(vendorId ? { vendorId } : {}) } }} className="text-xs text-brand-600 font-semibold hover:underline whitespace-nowrap">
+                Ver todos os pedidos
+              </Link>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {rankingCupons.map((c) => (
+              <Link
+                key={c.couponCode}
+                href={{ pathname: "/admin/pedidos", query: { cupom: c.couponCode! } }}
+                className={`border rounded-xl px-3 py-2 text-xs transition-all ${cupom === c.couponCode ? "border-green-600 bg-green-50" : "border-gray-200 hover:border-gray-400"}`}
+              >
+                <span className="font-mono font-bold text-green-700">{c.couponCode}</span>
+                <span className="text-gray-700 font-semibold"> · {c._count._all} pedido{c._count._all !== 1 ? "s" : ""}</span>
+                <span className="block text-gray-400 mt-0.5">
+                  vendeu {formatCurrency(c._sum.total ?? 0)} · desconto {formatCurrency(c._sum.couponDiscountAmount ?? 0)}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Busca por produto, cliente, telefone ou cupom */}
       <form method="GET" className="flex gap-2 mb-4">
         {status && <input type="hidden" name="status" value={status} />}
         {origem && <input type="hidden" name="origem" value={origem} />}
@@ -103,7 +145,7 @@ export default async function AdminPedidosPage({
           <input
             name="busca"
             defaultValue={busca}
-            placeholder="Buscar por produto, cliente ou telefone..."
+            placeholder="Buscar por produto, cliente, telefone ou cupom..."
             className="input-field pl-9 py-2.5 text-sm w-full"
           />
         </div>
@@ -240,6 +282,11 @@ export default async function AdminPedidosPage({
                     </td>
                     <td className="px-5 py-4">
                       <p className="font-bold text-gray-900 text-sm">{formatCurrency(order.total)}</p>
+                      {order.couponCode && (
+                        <span className="inline-block mt-1 text-[11px] font-mono font-bold bg-green-50 text-green-700 border border-green-200 px-1.5 py-px rounded">
+                          {order.couponCode}
+                        </span>
+                      )}
                     </td>
                     <td className="px-5 py-4 text-right">
                       <div className="flex items-center justify-end gap-2">

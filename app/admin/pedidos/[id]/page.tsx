@@ -140,6 +140,12 @@ export default async function AdminPedidoPage({ params }: { params: Promise<{ id
               <div className="flex justify-between text-gray-600">
                 <span>Frete</span><span>{order.shipping === 0 ? "Grátis" : formatCurrency(order.shipping)}</span>
               </div>
+              {order.couponCode && (
+                <div className="flex justify-between text-green-700 font-medium">
+                  <span>Cupom <span className="font-mono font-bold">{order.couponCode}</span></span>
+                  <span>{order.couponDiscountAmount ? `-${formatCurrency(order.couponDiscountAmount)}` : "—"}</span>
+                </div>
+              )}
               <div className="flex justify-between font-bold text-gray-900 text-base border-t border-gray-200 pt-2">
                 <span>Total</span><span>{formatCurrency(order.total)}</span>
               </div>
