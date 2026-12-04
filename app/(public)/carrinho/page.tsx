@@ -14,6 +14,7 @@ import { type FreteOption } from "@/lib/frete";
 import { loadPrefill, savePrefill, formatCep } from "@/lib/checkoutPrefill";
 import { Trash2, Plus, Minus, ShoppingBag, Truck, ArrowRight, Tag, X, Loader2 } from "lucide-react";
 import { NO_DISCOUNT } from "@/lib/black";
+import { MesmaCorSugestoes } from "@/components/products/MesmaCorSugestoes";
 
 export default function CarrinhoPage() {
   const router = useRouter();
@@ -333,6 +334,8 @@ export default function CarrinhoPage() {
           <Link href="/produtos" className="btn-ghost text-brand-700 w-fit">
             ← Continuar comprando
           </Link>
+
+          <MesmaCorSugestoes cores={items.map((i) => i.color)} excluirIds={items.map((i) => i.productId)} />
         </div>
 
         {/* Resumo */}
