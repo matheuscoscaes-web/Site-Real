@@ -58,9 +58,10 @@ function useCountdown(flashSale: boolean, natal: boolean) {
 const MARQUEE_ITEMS = ["Black November", "Ofertas em couro legítimo", "Black November", "Parcele sem juros", "Black November", NO_DISCOUNT ? "Couro legítimo" : "5% off no PIX"];
 const NATAL_MARQUEE_ITEMS = [
   "Natal Hearts",
-  ...(NO_DISCOUNT ? [] : [`Site inteiro ${FLASH_SALE_PERCENT}% off`]),
+  ...(NO_DISCOUNT ? [] : ["Cupom NATAL: 40% off + frete grátis"]),
   "Presentes em couro legítimo",
   "Natal Hearts",
+  ...(NO_DISCOUNT ? [] : ["Cupom NATAL: 40% off + frete grátis"]),
   "Parcele sem juros",
   "Entrega para todo o Brasil",
 ];

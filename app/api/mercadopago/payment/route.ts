@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
   const cardValores = roletaPixPercent(order.roletaPremio) > 0 ? valoresPorPagamento(order, "outro") : null;
   const cardTotal = cardValores ? cardValores.total : order.total;
 
-  // Parcelas: ate 6x (10x a partir de R$600), ou o que a roleta liberou (8x/10x)
+  // Parcelas: ate 6x (10x a partir de R$600), ou o que a roleta liberou (8x)
   const maxParcelas = Math.max(roletaMaxParcelas(order.roletaPremio), getMaxInstallments(cardTotal));
   const parcelas = Number((formData as { installments?: unknown })?.installments ?? 1);
   if (Number.isFinite(parcelas) && parcelas > maxParcelas) {

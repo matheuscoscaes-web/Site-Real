@@ -16,7 +16,7 @@ const TEXTO_FATIA: Record<RoletaPremio, [string, string]> = {
   PIX5: ["5% OFF", "no PIX"],
   BRINDE: ["BRINDE", "SURPRESA"],
   PIX10: ["5% OFF", "no PIX"],
-  "10X": ["10x SEM", "JUROS"],
+  "10X": ["8x SEM", "JUROS"],
 };
 const OURO = "#d9b15a";
 const GIRO_MS = 4500;
@@ -100,7 +100,7 @@ export function RoletaPopup() {
             {premio ? "Ho ho ho! Você ganhou 🎉" : "Gire e ganhe um presente!"}
           </h2>
           <p className="text-sm text-white/75 mb-5">
-            {premio ? "Seu prêmio já está guardado e entra sozinho no checkout." : "Vale junto com os 50% OFF do site."}
+            {premio ? "Seu prêmio já está guardado e entra sozinho no checkout." : "Vale junto com o cupom NATAL."}
           </p>
 
           {/* Roda */}

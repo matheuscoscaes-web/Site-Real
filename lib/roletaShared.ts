@@ -18,7 +18,7 @@ export const ROLETA_LABELS: Record<RoletaPremio, string> = {
   PIX5: "5% OFF no PIX",
   BRINDE: "Brinde surpresa exclusivo",
   PIX10: "5% OFF no PIX", // premio antigo: o desconto no PIX agora e sempre 5%
-  "10X": "Até 10x sem juros",
+  "10X": "Até 8x sem juros", // premio antigo: a roleta agora libera no maximo 8x
 };
 
 /** % de desconto no PIX que o premio da (0 se nao for premio de PIX). */
@@ -30,8 +30,8 @@ export function roletaPixPercent(premio: string | null | undefined): number {
 
 /** Parcelas sem juros que o premio libera (0 se nao for premio de parcelamento). */
 export function roletaMaxParcelas(premio: string | null | undefined): number {
-  if (premio === "8X") return 8;
-  if (premio === "10X") return 10;
+  // O 10X (roleta antiga) tambem passa a liberar 8x
+  if (premio === "8X" || premio === "10X") return 8;
   return 0;
 }
 
