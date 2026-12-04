@@ -316,14 +316,14 @@ export default function CheckoutPage() {
     savePrefill({ deliveryType: tipo });
   }
 
-  async function applyCoupon() {
-    if (!coupon.input.trim()) return;
-    setCoupon((p) => ({ ...p, loading: true, error: "" }));
-    const res = await fetch(`/api/cupom?code=${encodeURIComponent(coupon.input.trim())}&subtotal=${sub}`);
+  async function applyCoupon(codigo = coupon.input) {
+    if (!codigo.trim()) return;
+    setCoupon((p) => ({ ...p, input: codigo.toUpperCase(), loading: true, error: "" }));
+    const res = await fetch(`/api/cupom?code=${encodeURIComponent(codigo.trim())}&subtotal=${sub}`);
     const data = await res.json();
     if (data.valid) {
-      setCoupon((p) => ({ ...p, loading: false, applied: true, code: coupon.input.trim().toUpperCase(), discountType: data.discountType, discountValue: data.discountValue, freeShipping: !!data.freeShipping, error: "" }));
-      useCouponStore.getState().setCoupon(toActiveCoupon(coupon.input, data));
+      setCoupon((p) => ({ ...p, loading: false, applied: true, code: codigo.trim().toUpperCase(), discountType: data.discountType, discountValue: data.discountValue, freeShipping: !!data.freeShipping, error: "" }));
+      useCouponStore.getState().setCoupon(toActiveCoupon(codigo, data));
     } else {
       setCoupon((p) => ({ ...p, loading: false, error: data.error || "Cupom inválido", applied: false, discountValue: 0, freeShipping: false }));
     }
@@ -534,15 +534,20 @@ export default function CheckoutPage() {
         </div>
       )}
 
-      {isFirstPurchase && step === 1 && !coupon.applied && !flashSale && !NO_DISCOUNT && (
-        <div className="bg-brand-50 border border-brand-200 rounded-2xl px-5 py-4 mb-6 flex items-center gap-3">
-          <span className="text-2xl">🎁</span>
-          <div>
-            <p className="font-bold text-brand-800 text-sm">Você tem um cupom de boas-vindas!</p>
-            <p className="text-xs text-brand-700 mt-0.5">
-              Use o código <span className="font-mono font-bold">BEMVINDO</span> no campo de cupom abaixo e ganhe 40% de desconto + frete grátis.
+      {step === 1 && !coupon.applied && !flashSale && !NO_DISCOUNT && (
+        <div className="bg-brand-50 border-2 border-brand-200 rounded-2xl px-5 py-4 mb-6 flex flex-col sm:flex-row sm:items-center gap-3">
+          <span className="text-3xl">🎄</span>
+          <div className="flex-1">
+            <p className="font-bold text-brand-800 text-base">
+              Use o cupom <span className="font-mono text-lg bg-white border-2 border-dashed border-brand-400 text-brand-700 px-2 py-0.5 rounded-lg mx-0.5">NATAL</span>
+            </p>
+            <p className="text-sm text-brand-700 mt-1">
+              Digite <b>NATAL</b> no campo de cupom e ganhe <b>40% de desconto + frete grátis</b>.
             </p>
           </div>
+          <button type="button" onClick={() => applyCoupon("NATAL")} className="btn-primary text-sm py-2.5 px-5 whitespace-nowrap">
+            Aplicar NATAL
+          </button>
         </div>
       )}
 
@@ -904,7 +909,7 @@ export default function CheckoutPage() {
                       onChange={(e) => setCoupon((p) => ({ ...p, input: e.target.value.toUpperCase(), error: "" }))}
                       onKeyDown={(e) => e.key === "Enter" && applyCoupon()}
                     />
-                    <button onClick={applyCoupon} disabled={coupon.loading} className="btn-outline px-4 flex-shrink-0">
+                    <button onClick={() => applyCoupon()} disabled={coupon.loading} className="btn-outline px-4 flex-shrink-0">
                       {coupon.loading ? <Loader2 size={16} className="animate-spin" /> : "Aplicar"}
                     </button>
                   </div>

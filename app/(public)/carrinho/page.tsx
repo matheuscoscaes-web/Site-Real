@@ -239,15 +239,20 @@ export default function CarrinhoPage() {
         </div>
       )}
 
-      {isFirstPurchase && !cupomAplicado && !flashSale && !NO_DISCOUNT && (
-        <div className="bg-brand-50 border border-brand-200 rounded-2xl px-5 py-4 mb-6 flex items-center gap-3">
-          <span className="text-2xl">🎁</span>
-          <div>
-            <p className="font-bold text-brand-800 text-sm">Você tem um cupom de boas-vindas!</p>
-            <p className="text-xs text-brand-700 mt-0.5">
-              Use o código <span className="font-mono font-bold">BEMVINDO</span> no campo de cupom ao lado e ganhe 40% de desconto + frete grátis.
+      {!cupomAplicado && !flashSale && !NO_DISCOUNT && (
+        <div className="bg-brand-50 border-2 border-brand-200 rounded-2xl px-5 py-4 mb-6 flex flex-col sm:flex-row sm:items-center gap-3">
+          <span className="text-3xl">🎄</span>
+          <div className="flex-1">
+            <p className="font-bold text-brand-800 text-base">
+              Use o cupom <span className="font-mono text-lg bg-white border-2 border-dashed border-brand-400 text-brand-700 px-2 py-0.5 rounded-lg mx-0.5">NATAL</span>
+            </p>
+            <p className="text-sm text-brand-700 mt-1">
+              Digite <b>NATAL</b> no campo de cupom e ganhe <b>40% de desconto + frete grátis</b>.
             </p>
           </div>
+          <button type="button" onClick={() => handleCupom("NATAL")} className="btn-primary text-sm py-2.5 px-5 whitespace-nowrap">
+            Aplicar NATAL
+          </button>
         </div>
       )}
 
