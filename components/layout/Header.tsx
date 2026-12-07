@@ -143,7 +143,7 @@ export function Header({ categories }: { categories: ProductCategoryNode[] }) {
             {/* Logo */}
             <Link href="/" className="flex-shrink-0 flex items-center gap-3 absolute left-1/2 -translate-x-1/2 xl:static xl:translate-x-0">
               <Image
-                src="/imagens/logo.png"
+                src="/imagens/logo.webp"
                 alt="Hearts Couro"
                 width={64}
                 height={62}
@@ -342,7 +342,7 @@ export function Header({ categories }: { categories: ProductCategoryNode[] }) {
           )}
         >
           <div className="flex items-center justify-between px-5 h-16 border-b border-gray-100 flex-shrink-0">
-            <Image src="/imagens/logo.png" alt="Hearts Couro" width={64} height={62} className="h-10 w-auto object-contain" />
+            <Image src="/imagens/logo.webp" alt="Hearts Couro" width={64} height={62} className="h-10 w-auto object-contain" />
             <button onClick={() => setMobileOpen(false)} className={cn(iconBtn, "-mr-2")} aria-label="Fechar menu">
               <X size={22} />
             </button>
