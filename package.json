@@ -1,11 +1,11 @@
-{
+﻿{
   "name": "bella-forma-store",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev -p 4000",
     "build": "prisma generate && next build",
-    "start": "node --max-old-space-size=400 node_modules/next/dist/bin/next start",
+    "start": "node --max-old-space-size=300 node_modules/next/dist/bin/next start",
     "postinstall": "prisma generate",
     "lint": "next lint",
     "db:push": "prisma db push",
