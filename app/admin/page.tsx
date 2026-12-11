@@ -44,10 +44,9 @@ async function getDashboardData() {
 
   const paid = orders.filter((o) => !["CANCELLED", "PENDING"].includes(o.status));
   const totalRevenue = paid.reduce((s, o) => s + o.total, 0);
-  const pending = orders.filter((o) => o.status === "PENDING").length;
   const todayKey = brazilDateKey(new Date());
-  const todayOrders = orders.filter((o) => brazilDateKey(o.createdAt) === todayKey);
-  const todayRevenue = todayOrders.filter((o) => o.status !== "CANCELLED").reduce((s, o) => s + o.total, 0);
+  const todayOrders = paid.filter((o) => brazilDateKey(o.createdAt) === todayKey);
+  const todayRevenue = todayOrders.reduce((s, o) => s + o.total, 0);
 
   // Faturamento do mês e da quinzena atuais (mesma regra de receita do financeiro)
   const now = new Date();
@@ -76,8 +75,8 @@ async function getDashboardData() {
 
   return {
     periods,
-    totalRevenue, pending, users, products,
-    recentOrders: orders.slice(0, 8),
+    totalRevenue, users, products,
+    recentOrders: paid.slice(0, 8),
     lowStock,
     todayOrders: todayOrders.length,
     todayRevenue,
@@ -113,9 +112,9 @@ export default async function AdminHome() {
             href: "/admin/financeiro",
           },
           {
-            label: "Pedidos",
+            label: "Pedidos pagos",
             value: d.totalOrders,
-            sub: `${d.pending} aguardando`,
+            sub: `Hoje: ${d.todayOrders} ${d.todayOrders === 1 ? "pago" : "pagos"}`,
             icon: ShoppingCart,
             color: "bg-blue-500",
             href: "/admin/pedidos",
@@ -201,7 +200,7 @@ export default async function AdminHome() {
         {/* Pedidos recentes */}
         <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-            <h2 className="font-bold text-gray-900">Pedidos Recentes</h2>
+            <h2 className="font-bold text-gray-900">Pedidos Pagos Recentes</h2>
             <Link href="/admin/pedidos" className="text-sm text-brand-600 font-medium hover:underline flex items-center gap-1">
               Ver todos <ArrowUpRight size={14} />
             </Link>
